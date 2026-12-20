@@ -9,7 +9,8 @@ On Render (no shell on the free plan) the start command runs `--from-env`, drive
   unset / 0                   -> delete all test people
 
 Test people are identified ONLY by the service-number prefix "TST-", so real records are never touched.
-Guard test people are TST-0001...
+Guard test people are TST-0001... With no regional commands they are spread over every Guard unit (command, city, both Horin, Koox, sections),
+with departments, established in each unit, and reporting lines.
 Names are common Somali given names with father/grandfather names; no two test people share a name.
 Each person also gets a complete identity profile (blood type, gender, date of birth, enlistment date, home district,
 emergency contact, a weapon ID for about 3 in 4, and a neutral placeholder portrait).
@@ -81,6 +82,88 @@ def _units():
     return units
 
 
+# ---- Presidential Guard structure (no regional commands): spread people over EVERY unit that can hold personnel -------------------
+# unit-code suffix -> (weight for how many people, departments the unit's people belong to). The first pass puts one head in each unit.
+GUARD_PLAN = {
+    "": (3, ["COMMAND_ADMIN", "HR", "COMMUNICATIONS", "TRAINING"]),   # the Guard command (PPG) and the city (PPG-GAROWE) use this default
+    "OPS": (8, ["OPERATIONS"]),
+    "ADMIN": (5, ["COMMAND_ADMIN", "HR"]),
+    "FIN": (5, ["FINANCE"]),
+    "SUPPLY": (6, ["LOGISTICS"]),
+    "MED": (5, ["MEDICAL"]),
+    "K1": (12, ["OPERATIONS", None, None, "COMMUNICATIONS"]),          # a Koox is mostly line personnel, so many have no department
+    "HORIN": (6, ["COMMAND_ADMIN", "COMMUNICATIONS", "TRAINING", None]),
+}
+
+
+def _unit_key(code):
+    if code.startswith("PPG-HORIN-") and code.count("-") == 2:
+        return "HORIN"
+    tail = code.rsplit("-", 1)[-1]
+    return tail if tail in GUARD_PLAN else ""
+
+
+def _guard_plan(count):
+    """[(unit, department_code, is_head)] of length `count`: first one head per unit, then weighted over all units. Deterministic."""
+    units = list(OU.objects.filter(branch__code="PPG", level__in=[OU.Level.BRANCH, OU.Level.UNIT], active=True).order_by("path"))
+    if not units:
+        return []
+    cycle = []
+    for u in units:
+        cycle += [u] * GUARD_PLAN[_unit_key(u.code)][0]
+    used, plan = {}, []
+    for i in range(count):
+        head = i < len(units)
+        unit = units[i] if head else cycle[(i - len(units)) % len(cycle)]
+        depts = GUARD_PLAN[_unit_key(unit.code)][1]
+        k = used.get(unit.pk, 0)
+        used[unit.pk] = k + 1
+        plan.append((unit, depts[k % len(depts)], head))
+    return plan
+
+
+def _guard_rank(rng, pool, unit, is_head, weights):
+    if is_head:  # the senior person of a unit: higher up for the command and city, lower for sections
+        depth = {"": 1, "HORIN": 2}.get(_unit_key(unit.code), 3 + (len(unit.code) % 2))
+        if unit.code == "PPG":
+            depth = 0
+        return pool[max(0, len(pool) - 1 - depth)]
+    junior = pool[:max(1, len(pool) - 3)]  # seniors stay rare
+    return rng.choices(junior, weights=weights[:len(junior)])[0]
+
+
+def _establish(unit, department):
+    """The app only lets a unit use a department that the unit has established, so make sure the demo ones are."""
+    from apps.organization.models import UnitDepartment
+    if department is not None and department.active:
+        UnitDepartment.objects.get_or_create(unit=unit, department=department, defaults={"note": "Demo setup"})
+
+
+def link_reporting_lines():
+    """Each unit's most senior active test person becomes the supervisor of the others there; unit heads report to the head of the
+    nearest parent unit that has one. Only fills empty reporting lines, so administrator edits are kept."""
+    people = list(Personnel.objects.filter(service_number__startswith=PREFIX, status=Personnel.Status.ACTIVE)
+                  .select_related("rank", "org_unit").order_by("service_number"))
+    heads = {}
+    for p in people:
+        best = heads.get(p.org_unit_id)
+        if best is None or p.rank.sort_order > best.rank.sort_order:
+            heads[p.org_unit_id] = p
+    changed = 0
+    for p in people:
+        head = heads.get(p.org_unit_id)
+        if p.pk == head.pk:
+            parent = p.org_unit.parent
+            head = None
+            while parent is not None and head is None:
+                head = heads.get(parent.pk)
+                parent = parent.parent
+        if head is not None and head.pk != p.pk and p.supervisor_id is None:
+            Personnel.objects.filter(pk=p.pk).update(supervisor_id=head.pk)
+            changed += 1
+    return changed
+
+
 def _placeholder_photo(rng):
     """Neutral silhouette on a dark blue backdrop (clearly not a real face) at the app's 360x450 portrait size."""
     w, h = profile_svc.PHOTO_SIZE
@@ -129,12 +212,15 @@ def add_test_personnel(count):
     units = _units()
     ranks = list(Rank.objects.filter(branch__code="PPG", approval_status=Rank.Approval.APPROVED, active=True)
                  .order_by("sort_order")[:16])
-    if not units or not ranks:
+    plan = [] if units else _guard_plan(count)  # the Guard has no regional commands: spread over its real units instead
+    if not ranks or not (units or plan):
         raise CommandError("Reference data missing (regional Guard commands or approved ranks). Run seed_reference_data first.")
     have = set(Personnel.objects.filter(service_number__startswith=PREFIX).values_list("service_number", flat=True))
     taken = set(Personnel.objects.values_list("name_key", flat=True))
     names = _candidates(count + 400)  # spare names in case a real person already has one
     rng = random.Random(1)
+    from apps.organization.models import Department
+    depts = {d.code: d for d in Department.objects.filter(active=True)}
     today, created, name_i = date.today(), 0, 0
     with transaction.atomic():
         for i in range(1, count + 1):
@@ -146,14 +232,26 @@ def add_test_personnel(count):
             name = names[name_i]
             name_i += 1
             taken.add(svc.normalize_name(name))
-            # every rank appears at least once among the first people, then weighted towards junior ranks
-            rank = ranks[(i - 1) % len(ranks)] if i <= len(ranks) else rng.choices(ranks, weights=WEIGHTS[:len(ranks)])[0]
+            department = None
+            if plan:
+                unit, dept_code, is_head = plan[i - 1]
+                pool = ranks[:-2] if len(ranks) > 6 else ranks  # the two top ranks stay free for the real appointments
+                rank = _guard_rank(rng, pool, unit, is_head, WEIGHTS)
+                status = Personnel.Status.ACTIVE if is_head else rng.choice(STATUS)
+                department = depts.get(dept_code) if dept_code else None
+                _establish(unit, department)
+            else:
+                # every rank appears at least once among the first people, then weighted towards junior ranks
+                rank = ranks[(i - 1) % len(ranks)] if i <= len(ranks) else rng.choices(ranks, weights=WEIGHTS[:len(ranks)])[0]
+                unit, status = units[(i - 1) % len(units)], rng.choice(STATUS)
             svc.create_personnel(
-                None, full_name=name, phone=f"+252907{i:06d}", service_number=number, org_unit=units[(i - 1) % len(units)],
-                rank=rank, status=rng.choice(STATUS), effective_date=today - timedelta(days=rng.randint(30, 1500)),
-                reason="Synthetic test record")
+                None, full_name=name, phone=f"+252907{i:06d}", service_number=number, org_unit=unit,
+                rank=rank, status=status, effective_date=today - timedelta(days=rng.randint(30, 1500)),
+                reason="Synthetic test record", department=department)
             created += 1
     fill_profiles()  # also completes people created before profiles were added
+    if plan:
+        link_reporting_lines()
     return created
 
 
