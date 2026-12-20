@@ -208,6 +208,7 @@ REST_FRAMEWORK = {
         "mfa": "10/min",
         "reset": "5/min",
         "recover": "5/min",
+        "setup": "10/min",   # first-run setup page (token-guarded; see apps/accounts/setup_views.py)
         "forgot": "5/min",   # emailing a password-reset code
         "verify": "10/min",  # emailing / confirming an email-verification code
         "bulk": os.environ.get("THROTTLE_BULK", "30/hour"),  # imports and exports

@@ -6,6 +6,7 @@ import { AuditLog } from "./pages/AuditLog";
 import { Dashboard } from "./pages/Dashboard";
 import { ForcedPassword, MfaEnrol } from "./pages/Enrol";
 import { Login } from "./pages/Login";
+import { Setup } from "./pages/Setup";
 import { ResetPassword } from "./pages/Reset";
 import { ForgotPassword } from "./pages/ForgotPassword";
 import { Account } from "./pages/Account";
@@ -70,6 +71,7 @@ export default function App() {
   if (!me) {
     if (location.pathname === "/reset") return <ResetPassword />;
     if (location.pathname === "/forgot") return <ForgotPassword />;
+    if (location.pathname === "/setup") return <Setup />;
     if (location.pathname === "/recover") return <RecoverMfa />;
     return <Login />;
   }
