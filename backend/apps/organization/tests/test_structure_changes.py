@@ -183,14 +183,14 @@ class ValidationTests(Base):
         self.assertIn(("unknown_type", "NOPE"), e)
 
     def test_types_in_use_cannot_be_deactivated(self):
-        OU.objects.create(code="QX", name_en="QX", level="unit", parent=self.unit("BARI-ARMY"),
+        OU.objects.create(code="QX", name_en="QX", level="unit", parent=self.unit("BARI-PPG"),
                           unit_type=UnitType.objects.get(code="QAYB"))
         e, c = self.impact_errors([{"op": "update", "code": "QAYB", "fields": {"active": False}}])
         self.assertIn(("type_in_use", "QAYB"), e)
         self.assertEqual(c["impact"]["units_by_type"]["QAYB"], 1)
 
     def test_existing_units_must_stay_consistent_with_new_tiers(self):
-        qayb = OU.objects.create(code="QX", name_en="QX", level="unit", parent=self.unit("BARI-ARMY"),
+        qayb = OU.objects.create(code="QX", name_en="QX", level="unit", parent=self.unit("BARI-PPG"),
                                  unit_type=UnitType.objects.get(code="QAYB"))
         OU.objects.create(code="GX", name_en="GX", level="unit", parent=qayb, unit_type=UnitType.objects.get(code="GAAS"))
         # Move Qayb below Gaas while keeping the type links valid: the catalogue is fine, but the real units would invert.
@@ -222,7 +222,7 @@ class AccessControlTests(Base):
         self.assertTrue(Role.objects.get(code="structure_approver").is_privileged)  # MFA required
 
     def test_existing_units_and_scopes_are_untouched_by_a_level_change(self):
-        unit = OU.objects.create(code="QX", name_en="QX", level="unit", parent=self.unit("BARI-ARMY"),
+        unit = OU.objects.create(code="QX", name_en="QX", level="unit", parent=self.unit("BARI-PPG"),
                                  unit_type=UnitType.objects.get(code="QAYB"))
         before = (unit.path, unit.level, unit.parent_id)
         self.approve(self.submit(self.draft([self.new_type()])).json())

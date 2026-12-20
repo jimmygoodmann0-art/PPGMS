@@ -6,7 +6,7 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
     """Organizational structure upgrade. Adds a formation role to unit types, a department catalogue and the departments each
-    unit has established. Additive only: no existing row is changed except that the standard Army types are tagged with their
+    unit has established. Additive only: no existing row is changed except that the standard Guard types are tagged with their
     formation role (blank elsewhere), and no people or posts are created."""
 
     dependencies = [("organization", "0011_remove_station_level")]

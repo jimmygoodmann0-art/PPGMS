@@ -1,4 +1,4 @@
-"""Reference content for the Puntland Army organizational template (Addendum to 1.3, version 1.3.1).
+"""Reference content for the Puntland Guard organizational template (Addendum to 1.3, version 1.3.1).
 
 Used by the data migration (upgrades) and by `seed_reference_data` (fresh installs). Everything here is created only
 when missing, so administrator edits are never overwritten, and the figures are *reference establishment figures*,
@@ -47,10 +47,10 @@ def ensure_reference(UnitType, SpecialistDesignation, DesignationRule):
     return types
 
 
-def tag_regional_army_commands(OrganizationalUnit, ServiceBranch, types):
-    """Each region's Army branch command *is* that region's Taliska Guud. Only untyped units are touched."""
-    army = ServiceBranch.objects.filter(code="ARMY").first()
-    if army is None:
+def tag_regional_guard_commands(OrganizationalUnit, ServiceBranch, types):
+    """Each region's Guard branch command *is* that region's Taliska Guud. Only untyped units are touched."""
+    guard = ServiceBranch.objects.filter(code="PPG").first()
+    if guard is None:
         return 0
-    return OrganizationalUnit.objects.filter(level="branch_command", branch=army, unit_type__isnull=True).update(
+    return OrganizationalUnit.objects.filter(level="branch_command", branch=guard, unit_type__isnull=True).update(
         unit_type=types["TALISKA_GUUD"])

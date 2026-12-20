@@ -68,14 +68,14 @@ class SystemStatusView(APIView):
 
 # What the login page and header call this deployment. Public, read-only, no secrets.
 PROFILES = {
-    "army": {"name_en": "Puntland Presidential Guard Management System", "name_so": "Ciidanka Madaxtooyada Puntland", "short_name": "PPGMS"},
+    "guard": {"name_en": "Puntland Presidential Guard Management System", "name_so": "Ciidanka Madaxtooyada Puntland", "short_name": "PPGMS"},
 }
 
 
 class ProfileView(_Public):
     def get(self, request):
-        profile = getattr(settings, "ARMYHQ_PROFILE", "army")
-        return JsonResponse({"profile": profile, **PROFILES.get(profile, PROFILES["army"])})
+        profile = getattr(settings, "PPGMS_PROFILE", "guard")
+        return JsonResponse({"profile": profile, **PROFILES.get(profile, PROFILES["guard"])})
 
 
 class HealthCheckView(APIView):

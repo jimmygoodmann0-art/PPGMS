@@ -223,11 +223,11 @@ class MfaReplayTests(BaseApiTest):
                                       "weapons_custodian", "regional_commander", "transport_officer", "vehicle_disposal_approver",
                                       "hq_reporting", "unit_admin",
                                       "ministry_viewer"})  # roles that can export or manage personnel need MFA too
-        unit_for = {"headquarters": "HQ", "region": "BARI", "branch_command": "BARI-ARMY", "unit": "BARI-ARMY"}
+        unit_for = {"headquarters": "HQ", "region": "BARI", "branch_command": "BARI-PPG", "unit": "BARI-PPG"}
         for code in sorted(privileged):
             role = Role.objects.get(code=code)
-            unit = unit_for[role.allowed_scope_levels[0]] if role.allowed_scope_levels else "BARI-ARMY"
-            self.make_user(f"u-{code}", code, unit=unit, branch="ARMY" if role.requires_branch else None, mfa=False)
+            unit = unit_for[role.allowed_scope_levels[0]] if role.allowed_scope_levels else "BARI-PPG"
+            self.make_user(f"u-{code}", code, unit=unit, branch="PPG" if role.requires_branch else None, mfa=False)
             c = APIClient()
             cache.clear()  # one login per role in a loop would otherwise hit the login throttle
             r = self.login(c, f"u-{code}")
@@ -260,7 +260,7 @@ class PasswordResetTests(BaseApiTest):
         token = PasswordResetToken.objects.get()
         self.assertEqual(len(token.token_hash), 64)
         self.assertNotIn(code, token.token_hash)
-        self.assertEqual(self.client_for(self.make_user("off", "reporting_officer", unit="BARI-ARMY")).post(
+        self.assertEqual(self.client_for(self.make_user("off", "reporting_officer", unit="BARI-PPG")).post(
             f"/api/v1/users/{self.target.pk}/issue-reset-code/").status_code, 403)
 
     def test_redeeming_sets_the_password_signs_everyone_out_and_clears_lockout(self):
@@ -405,7 +405,7 @@ class AuditHardeningTests(BaseApiTest):
 
 
 class DeploymentCheckTests(SimpleTestCase):
-    GOOD = dict(DEBUG=False, SECRET_KEY="k" * 64, ALLOWED_HOSTS=["armyhq.example.org"], CSRF_TRUSTED_ORIGINS=["https://armyhq.example.org"],
+    GOOD = dict(DEBUG=False, SECRET_KEY="k" * 64, ALLOWED_HOSTS=["ppgms.example.org"], CSRF_TRUSTED_ORIGINS=["https://ppgms.example.org"],
                 SESSION_COOKIE_SECURE=True, CSRF_COOKIE_SECURE=True, PERSONNEL_EXPORT_ENABLED=False, REPORT_EXPORT_ENABLED=False,
                 ENABLE_API_DOCS=False, TRUST_PROXY_HEADERS=False, NUM_PROXIES=0)
     PG = {"ENGINE": "django.db.backends.postgresql", "OPTIONS": {"sslmode": "require"}}
@@ -420,18 +420,18 @@ class DeploymentCheckTests(SimpleTestCase):
         self.assertEqual(self.ids(), set())
 
     def test_each_unsafe_setting_is_reported(self):
-        self.assertIn("armyhq.E001", self.ids(DEBUG=True))
-        self.assertIn("armyhq.E002", self.ids(SECRET_KEY="dev-only-short"))
-        self.assertIn("armyhq.E003", self.ids(FIELD_ENCRYPTION_KEY="not-a-fernet-key"))
-        self.assertIn("armyhq.E004", self.ids(ALLOWED_HOSTS=["*"]))
-        self.assertIn("armyhq.E005", self.ids(CSRF_TRUSTED_ORIGINS=["http://plain.example.org"]))
-        self.assertIn("armyhq.E007", self.ids(SESSION_COOKIE_SECURE=False))
-        self.assertIn("armyhq.E008", self.ids(TRUST_PROXY_HEADERS=True, NUM_PROXIES=0))
-        self.assertIn("armyhq.W002", self.ids(PERSONNEL_EXPORT_ENABLED=True))
-        self.assertIn("armyhq.W003", self.ids(ENABLE_API_DOCS=True))
+        self.assertIn("ppgms.E001", self.ids(DEBUG=True))
+        self.assertIn("ppgms.E002", self.ids(SECRET_KEY="dev-only-short"))
+        self.assertIn("ppgms.E003", self.ids(FIELD_ENCRYPTION_KEY="not-a-fernet-key"))
+        self.assertIn("ppgms.E004", self.ids(ALLOWED_HOSTS=["*"]))
+        self.assertIn("ppgms.E005", self.ids(CSRF_TRUSTED_ORIGINS=["http://plain.example.org"]))
+        self.assertIn("ppgms.E007", self.ids(SESSION_COOKIE_SECURE=False))
+        self.assertIn("ppgms.E008", self.ids(TRUST_PROXY_HEADERS=True, NUM_PROXIES=0))
+        self.assertIn("ppgms.W002", self.ids(PERSONNEL_EXPORT_ENABLED=True))
+        self.assertIn("ppgms.W003", self.ids(ENABLE_API_DOCS=True))
         with override_settings(**self.GOOD, FIELD_ENCRYPTION_KEY="x"), mock.patch(
                 "apps.core.checks._db_settings", return_value={"ENGINE": "django.db.backends.sqlite3"}):
-            self.assertIn("armyhq.E006", {m.id for m in checks.deployment_checks(None)})
+            self.assertIn("ppgms.E006", {m.id for m in checks.deployment_checks(None)})
 
 
 class LoggingAndHealthTests(BaseApiTest):

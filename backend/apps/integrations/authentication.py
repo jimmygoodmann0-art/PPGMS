@@ -37,7 +37,7 @@ def _register_failure(ip):
 
 class IntegrationKeyAuthentication(BaseAuthentication):
     def authenticate_header(self, request):
-        return 'Bearer realm="armyhq-integration"'
+        return 'Bearer realm="ppgms-integration"'
 
     def _fail(self, request, code, message, prefix="", client=None):
         http = request._request  # the DRF Request would recurse into authentication

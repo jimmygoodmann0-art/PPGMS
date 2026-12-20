@@ -23,7 +23,7 @@ from apps.attendance.models import AttendanceRecord
 from . import unitreport
 from .models import ReportSchedule
 
-log = logging.getLogger("armyhq.schedules")
+log = logging.getLogger("ppgms.schedules")
 MAX_RECIPIENTS = 25
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 

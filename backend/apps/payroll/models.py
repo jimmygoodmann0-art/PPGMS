@@ -267,7 +267,7 @@ class Beneficiary(models.Model):
 
 
 class BenefitAllocation(models.Model):
-    """An amount an authorized officer allocates to one beneficiary. The amount is typed by an officer under confirmed army
+    """An amount an authorized officer allocates to one beneficiary. The amount is typed by an officer under confirmed guard
     policy (basis_ref); the system never derives it. Proposed by one officer, authorised by a different one."""
 
     class Status(models.TextChoices):

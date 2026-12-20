@@ -19,18 +19,18 @@ class VehicleBase(PersonnelBase):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        OU.objects.create(code="BARI-ARMY-A1", name_en="Battalion A1", level="unit", parent=OU.objects.get(code="BARI-ARMY-A"))
+        OU.objects.create(code="BARI-PPG-A1", name_en="Battalion A1", level="unit", parent=OU.objects.get(code="BARI-PPG-A"))
 
     def setUp(self):
         super().setUp()
-        self.brig, self.bn, self.other = self.unit("BARI-ARMY-A"), self.unit("BARI-ARMY-A1"), self.unit("BARI-ARMY-B")
-        self.officer = self.client_for(self.make_user("transport", "transport_officer", unit="BARI-ARMY"))
+        self.brig, self.bn, self.other = self.unit("BARI-PPG-A"), self.unit("BARI-PPG-A1"), self.unit("BARI-PPG-B")
+        self.officer = self.client_for(self.make_user("transport", "transport_officer", unit="BARI-PPG"))
         self.approver = self.client_for(self.make_user("approver", "vehicle_disposal_approver", unit="HQ"))
-        self.cmdr = self.client_for(self.make_user("cmdr", "unit_commander", unit="BARI-ARMY-A"))
-        self.nugaal = self.client_for(self.make_user("nugaal_tr", "transport_officer", unit="NUGAAL-ARMY"))
-        self.member = self.client_for(self.make_user("plain", "member", unit="BARI-ARMY"))
-        self.d1 = self.person("BARI-ARMY-A1", "Driver One", service_number="D-1")
-        self.d2 = self.person("BARI-ARMY-A1", "Driver Two", service_number="D-2")
+        self.cmdr = self.client_for(self.make_user("cmdr", "unit_commander", unit="BARI-PPG-A"))
+        self.nugaal = self.client_for(self.make_user("nugaal_tr", "transport_officer", unit="NUGAAL-PPG"))
+        self.member = self.client_for(self.make_user("plain", "member", unit="BARI-PPG"))
+        self.d1 = self.person("BARI-PPG-A1", "Driver One", service_number="D-1")
+        self.d2 = self.person("BARI-PPG-A1", "Driver Two", service_number="D-2")
         self.cat = {c.code: c for c in VehicleCategory.objects.all()}
 
     def add(self, unit=None, c=None, **kw):
@@ -105,7 +105,7 @@ class RegistryTests(VehicleBase):
         self.assertEqual(self.add(year=3000).status_code, 400)
         self.assertEqual(self.add(status="decommissioned").status_code, 400)
         self.assertEqual(self.add(driver="not-a-uuid").status_code, 400)
-        self.assertEqual(self.add(unit=self.unit("NUGAAL-ARMY-A") if OU.objects.filter(code="NUGAAL-ARMY-A").exists() else self.unit("NUGAAL-ARMY")).status_code, 400)
+        self.assertEqual(self.add(unit=self.unit("NUGAAL-PPG-A") if OU.objects.filter(code="NUGAAL-PPG-A").exists() else self.unit("NUGAAL-PPG")).status_code, 400)
 
     def test_search_by_vehicle_id_plate_driver_and_full_record(self):
         v = self.veh(driver=str(self.d1.pk), custodian=str(self.d2.pk))
@@ -116,7 +116,7 @@ class RegistryTests(VehicleBase):
             self.assertEqual([r["vehicle_id"] for r in rows], [v.vehicle_id], q)
         d = self.officer.get(f"{URL}{v.vehicle_id}/").data  # lookup by Vehicle ID
         self.assertEqual((d["plate"], d["category"]["code"], d["org_unit"]["code"], d["driver"]["service_number"], d["custodian"]["service_number"],
-                          d["location"], d["status"]), ("GD-001", "hilux_4x4", "BARI-ARMY-A1", "D-1", "D-2", "Test depot", "under_repair"))
+                          d["location"], d["status"]), ("GD-001", "hilux_4x4", "BARI-PPG-A1", "D-1", "D-2", "Test depot", "under_repair"))
         self.assertTrue(d["assignment_history"])
         self.assertEqual(self.officer.get(f"{URL}{v.pk}/history/").status_code, 200)
 
@@ -133,10 +133,10 @@ class AssignmentTests(VehicleBase):
 
     def test_driver_must_exist_serve_and_be_in_reach(self):
         v = self.veh()
-        retired = self.person("BARI-ARMY-A1", "Retired Man", service_number="R-1")
+        retired = self.person("BARI-PPG-A1", "Retired Man", service_number="R-1")
         Personnel.objects.filter(pk=retired.pk).update(status="retired")
         self.assertIn("person_not_serving", self.codes(self.post(v, "driver", {"driver": str(retired.pk)}), "driver"))
-        far = self.person("NUGAAL-ARMY-A", "Far Away", service_number="F-1")
+        far = self.person("NUGAAL-PPG-A", "Far Away", service_number="F-1")
         self.assertIn("person_unknown", self.codes(self.post(v, "driver", {"driver": str(far.pk)}), "driver"))
 
     def test_transfer_preserves_history_clears_assignments_and_moves_visibility(self):
@@ -150,7 +150,7 @@ class AssignmentTests(VehicleBase):
         self.assertEqual((ev.before["org_unit"], ev.after["org_unit"], ev.authority_ref), (str(self.bn.pk), str(self.other.pk), "Order 9/2026"))
         self.assertEqual(self.officer.get(URL, {"org_unit": str(self.bn.pk)}).data["count"], 0)
         self.assertEqual(self.officer.get(URL, {"org_unit": str(self.other.pk)}).data["count"], 1)
-        self.assertEqual(self.post(v, "transfer", {"org_unit": str(self.unit("NUGAAL-ARMY").pk), "authority_ref": "x"}).status_code, 400)  # receiving unit outside scope
+        self.assertEqual(self.post(v, "transfer", {"org_unit": str(self.unit("NUGAAL-PPG").pk), "authority_ref": "x"}).status_code, 400)  # receiving unit outside scope
 
     def test_stale_version_is_a_conflict_and_changes_nothing(self):
         v = self.veh()
@@ -205,10 +205,10 @@ class StatusMaintenanceSummaryTests(VehicleBase):
         cats = {c["code"]: c["count"] for c in s["combined"]["by_category"]}
         self.assertEqual(cats, {"ambulance": 1, "hilux_4x4": 2})
         self.assertEqual((s["combined"]["without_driver"], s["subordinate"]["without_driver"]), (2, 1))
-        self.assertEqual([(c["unit"]["code"], c["total"], c["direct"]) for c in s["by_child_unit"]], [("BARI-ARMY-A1", 2, 2)])
+        self.assertEqual([(c["unit"]["code"], c["total"], c["direct"]) for c in s["by_child_unit"]], [("BARI-PPG-A1", 2, 2)])
         b = self.officer.get(URL + "summary/", {"org_unit": str(self.bn.pk)}).data
         self.assertEqual((b["direct"]["total"], b["subordinate"]["total"]), (2, 0))
-        region = self.officer.get(URL + "summary/", {"org_unit": str(self.unit("BARI-ARMY").pk)}).data
+        region = self.officer.get(URL + "summary/", {"org_unit": str(self.unit("BARI-PPG").pk)}).data
         self.assertEqual(region["total"], 3)  # branch command total equals brigade total: each vehicle counted once
         v = Vehicle.objects.get(plate="GD-H2")
         self.post(v, "transfer", {"org_unit": str(self.brig.pk), "authority_ref": "O1"})
@@ -299,10 +299,10 @@ class DisposalAndDocumentTests(VehicleBase):
         self.assertEqual(self.d1.driven_vehicles.count(), 0)  # driver freed for another vehicle
 
     def test_proposer_cannot_approve_own_request(self):
-        both = self.client_for(self.make_user("both", "transport_officer", unit="BARI-ARMY"))
+        both = self.client_for(self.make_user("both", "transport_officer", unit="BARI-PPG"))
         from apps.accounts.models import Role, RoleAssignment, User
         u = User.objects.get(username="both")
-        RoleAssignment.objects.create(user=u, role=Role.objects.get(code="vehicle_disposal_approver"), org_unit=self.unit("BARI-ARMY"))
+        RoleAssignment.objects.create(user=u, role=Role.objects.get(code="vehicle_disposal_approver"), org_unit=self.unit("BARI-PPG"))
         v = self.veh()
         self.assertEqual(self.post(v, "disposal/propose", {"reason": "R", "authority_ref": "A"}, c=both).status_code, 200)
         r = self.post(v, "disposal/approve", {}, c=both)

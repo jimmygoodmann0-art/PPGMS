@@ -1,4 +1,4 @@
-"""Synthetic sample users and units. NEVER use with real data. Explicit sample mode only (ARMYHQ_SAMPLE_MODE; the older ARMYHQ_DEMO_* names still work)."""
+"""Synthetic sample users and units. NEVER use with real data. Explicit sample mode only (PPGMS_SAMPLE_MODE; the older PPGMS_DEMO_* names still work)."""
 import os
 
 from django.conf import settings
@@ -18,7 +18,7 @@ from apps.ranks.models import Rank
 # username: (full name, role, org unit code, branch code or None)
 # Usernames have no "demo." prefix. Older deployments that already have "demo.<name>" accounts are renamed in place below.
 def _env(new, old, default=""):
-    """New variable name first; the old ARMYHQ_DEMO_* name keeps working so existing deployments need no dashboard change."""
+    """New variable name first; the old PPGMS_DEMO_* name keeps working so existing deployments need no dashboard change."""
     return os.environ.get(new) or os.environ.get(old, default)
 
 
@@ -29,11 +29,11 @@ SAMPLE_USERS = {
     "auditor": ("Auditor", "auditor", "HQ", None),
     "bari.chief": ("Bari Chief", "regional_chief", "BARI", None),
     "nugaal.chief": ("Nugaal Chief", "regional_chief", "NUGAAL", None),
-    "bari.armyadmin": ("Bari Army Admin", "branch_admin", "BARI", "ARMY"),
-    "bari.unitadmin": ("Bari Unit Admin", "unit_admin", "BARI-ARMY-SAMPLE-A", None),
-    "bari.reporter": ("Bari Reporting Officer", "reporting_officer", "BARI-ARMY", None),
+    "bari.guardadmin": ("Bari Guard Admin", "branch_admin", "BARI", "PPG"),
+    "bari.unitadmin": ("Bari Unit Admin", "unit_admin", "BARI-PPG-SAMPLE-A", None),
+    "bari.reporter": ("Bari Reporting Officer", "reporting_officer", "BARI-PPG", None),
     "logistics": ("Logistics Custodian", "logistics_custodian", "BARI", None),
-    "restricted": ("Restricted Custodian", "restricted_custodian", "BARI-ARMY", None),
+    "restricted": ("Restricted Custodian", "restricted_custodian", "BARI-PPG", None),
     "reviewer": ("Logistics Reviewer", "logistics_reviewer", "HQ", None),
     "trainer": ("Training Administrator", "training_admin", "BARI", None),
     "readonly": ("Read-only", "read_only", "MUDUG", None),
@@ -41,8 +41,8 @@ SAMPLE_USERS = {
 
 # Non-commanding member: sees only their own record and the people who report to them (see _sample_team).
 # Taliye Urur / Guuto stand-in: records attendance and makes the unit situation report for the synthetic unit.
-SAMPLE_USERS.setdefault("bari.commander", ("Bari Unit Commander (Sample)", "unit_commander", "BARI-ARMY-SAMPLE-A", None))
-SAMPLE_USERS.setdefault("bari.member", ("Bari Member (Sample Person 03)", "member", "BARI-ARMY-SAMPLE-A", None))
+SAMPLE_USERS.setdefault("bari.commander", ("Bari Unit Commander (Sample)", "unit_commander", "BARI-PPG-SAMPLE-A", None))
+SAMPLE_USERS.setdefault("bari.member", ("Bari Member (Sample Person 03)", "member", "BARI-PPG-SAMPLE-A", None))
 # Finance duties are split between four roles (the service layer refuses self-approval), so the payroll flow needs one account each.
 SAMPLE_USERS.setdefault("payroll.officer", ("Payroll Officer", "payroll_officer", "HQ", None))
 SAMPLE_USERS.setdefault("payroll.approver", ("Payroll Approver", "payroll_approver", "HQ", None))
@@ -56,30 +56,30 @@ OTHER_REGIONS = ("Nugaal", "Mudug")
 for _name in OTHER_REGIONS:
     _r, _k = _name.upper(), _name.lower()
     SAMPLE_USERS.setdefault(f"{_k}.chief", (f"{_name} Chief", "regional_chief", _r, None))
-    SAMPLE_USERS.setdefault(f"{_k}.armyadmin", (f"{_name} Army Admin", "branch_admin", _r, "ARMY"))
-    SAMPLE_USERS.setdefault(f"{_k}.unitadmin", (f"{_name} Unit Admin", "unit_admin", f"{_r}-ARMY-SAMPLE-A", None))
-    SAMPLE_USERS.setdefault(f"{_k}.reporter", (f"{_name} Reporting Officer", "reporting_officer", f"{_r}-ARMY", None))
+    SAMPLE_USERS.setdefault(f"{_k}.guardadmin", (f"{_name} Guard Admin", "branch_admin", _r, "PPG"))
+    SAMPLE_USERS.setdefault(f"{_k}.unitadmin", (f"{_name} Unit Admin", "unit_admin", f"{_r}-PPG-SAMPLE-A", None))
+    SAMPLE_USERS.setdefault(f"{_k}.reporter", (f"{_name} Reporting Officer", "reporting_officer", f"{_r}-PPG", None))
     SAMPLE_USERS.setdefault(f"{_k}.logistics", (f"{_name} Logistics Custodian", "logistics_custodian", _r, None))
-    SAMPLE_USERS.setdefault(f"{_k}.restricted", (f"{_name} Restricted Custodian", "restricted_custodian", f"{_r}-ARMY", None))
+    SAMPLE_USERS.setdefault(f"{_k}.restricted", (f"{_name} Restricted Custodian", "restricted_custodian", f"{_r}-PPG", None))
     SAMPLE_USERS.setdefault(f"{_k}.trainer", (f"{_name} Training Administrator", "training_admin", _r, None))
 
 
-# Health Department of each Army regional command: a head who manages the department's people, and a reporting officer.
-for _name in ("Bari", "Nugaal", "Mudug", "Sanaag"):  # the four Army regional commands
+# Health Department of each Guard regional command: a head who manages the department's people, and a reporting officer.
+for _name in ("Bari", "Nugaal", "Mudug", "Sanaag"):  # the four Guard regional commands
     _r = _name.upper()
-    SAMPLE_USERS.setdefault(f"{_name.lower()}.health", (f"{_name} Health Department Head", "unit_admin", f"{_r}-ARMY-HEALTH", None))
-    SAMPLE_USERS.setdefault(f"{_name.lower()}.healthofficer", (f"{_name} Health Reporting Officer", "reporting_officer", f"{_r}-ARMY-HEALTH", None))
+    SAMPLE_USERS.setdefault(f"{_name.lower()}.health", (f"{_name} Health Department Head", "unit_admin", f"{_r}-PPG-HEALTH", None))
+    SAMPLE_USERS.setdefault(f"{_name.lower()}.healthofficer", (f"{_name} Health Reporting Officer", "reporting_officer", f"{_r}-PPG-HEALTH", None))
 
-# Regional finance pays that region's SALARIES (headquarters prepares and approves the monthly run). Four accounts per Army regional command, one
+# Regional finance pays that region's SALARIES (headquarters prepares and approves the monthly run). Four accounts per Guard regional command, one
 # per step so nobody approves their own work: prepare, authorize, send (outside the system) and reconcile. Roles are assigned at the command.
 # A read-only auditor sits at the first battalion (Urur) of each command.
 for _name in ("Bari", "Nugaal", "Mudug", "Sanaag"):
     _k, _r = _name.lower(), _name.upper()
-    SAMPLE_USERS.setdefault(f"{_k}.fin.prepare", (f"{_name} Finance: Prepare Payments", "payroll_officer", f"{_r}-ARMY", None))
-    SAMPLE_USERS.setdefault(f"{_k}.fin.authorize", (f"{_name} Finance: Authorize Payments", "payroll_approver", f"{_r}-ARMY", None))
-    SAMPLE_USERS.setdefault(f"{_k}.fin.pay", (f"{_name} Finance: Send Payments", "payment_officer", f"{_r}-ARMY", None))
-    SAMPLE_USERS.setdefault(f"{_k}.fin.reconcile", (f"{_name} Finance: Reconcile", "payment_reconciler", f"{_r}-ARMY", None))
-    SAMPLE_USERS.setdefault(f"{_k}.audit.u1", (f"{_name} Battalion 1 Finance Auditor", "auditor", f"{_r}-ARMY-G1-U1", None))
+    SAMPLE_USERS.setdefault(f"{_k}.fin.prepare", (f"{_name} Finance: Prepare Payments", "payroll_officer", f"{_r}-PPG", None))
+    SAMPLE_USERS.setdefault(f"{_k}.fin.authorize", (f"{_name} Finance: Authorize Payments", "payroll_approver", f"{_r}-PPG", None))
+    SAMPLE_USERS.setdefault(f"{_k}.fin.pay", (f"{_name} Finance: Send Payments", "payment_officer", f"{_r}-PPG", None))
+    SAMPLE_USERS.setdefault(f"{_k}.fin.reconcile", (f"{_name} Finance: Reconcile", "payment_reconciler", f"{_r}-PPG", None))
+    SAMPLE_USERS.setdefault(f"{_k}.audit.u1", (f"{_name} Battalion 1 Finance Auditor", "auditor", f"{_r}-PPG-G1-U1", None))
 
 # Roles that had no sample account. Survivor benefits need two people (one registers, another verifies), so there are two survivor officers.
 # Arrears need a second payroll officer: one records the claim, a different one verifies it, then the approver decides.
@@ -87,13 +87,13 @@ SAMPLE_USERS.setdefault("payroll.officer2", ("Payroll Officer 2", "payroll_offic
 SAMPLE_USERS.setdefault("structure.approver", ("Structure Approver", "structure_approver", "HQ", None))
 SAMPLE_USERS.setdefault("survivor.officer", ("Survivor-Benefit Officer", "survivor_officer", "HQ", None))
 SAMPLE_USERS.setdefault("survivor.verifier", ("Survivor-Benefit Verifier", "survivor_officer", "HQ", None))
-# Taliye Qaybeed: one per Army regional command (assigned at the command, view and review of what its Guuto and Urur post).
+# Taliye Qaybeed: one per Guard regional command (assigned at the command, view and review of what its Guuto and Urur post).
 for _name in ("Bari", "Nugaal", "Mudug", "Sanaag"):
-    SAMPLE_USERS.setdefault(f"{_name.lower()}.regcommander", (f"{_name} Regional Commander (Taliye Qaybeed)", "regional_commander", f"{_name.upper()}-ARMY", None))
+    SAMPLE_USERS.setdefault(f"{_name.lower()}.regcommander", (f"{_name} Regional Commander (Taliye Qaybeed)", "regional_commander", f"{_name.upper()}-PPG", None))
 
-# One weapons custodian per Army regional command: register, issue and take back weapons in that region only.
+# One weapons custodian per Guard regional command: register, issue and take back weapons in that region only.
 for _name in ("Bari", "Nugaal", "Mudug", "Sanaag"):
-    SAMPLE_USERS.setdefault(f"{_name.lower()}.weapons", (f"{_name} Weapons Custodian", "weapons_custodian", f"{_name.upper()}-ARMY", None))
+    SAMPLE_USERS.setdefault(f"{_name.lower()}.weapons", (f"{_name} Weapons Custodian", "weapons_custodian", f"{_name.upper()}-PPG", None))
 
 
 # Vehicle register: the transport officer keeps it, a different person approves disposals.
@@ -105,45 +105,45 @@ SAMPLE_USERS.setdefault("medical.officer", ("Medical Officer", "medical_officer"
 
 
 # Sample accounts that stay enabled. Every other sample account is created DISABLED and is disabled again on each run, because they
-# all share one seed password. Enable more only on purpose: ARMYHQ_SAMPLE_ACTIVE_USERS="superadmin,hqadmin,bari.reporter" (comma list).
+# all share one seed password. Enable more only on purpose: PPGMS_SAMPLE_ACTIVE_USERS="superadmin,hqadmin,bari.reporter" (comma list).
 DEFAULT_ACTIVE_SAMPLE_USERS = ("superadmin", "hqadmin")
 
 
 def _active_sample_usernames():
-    raw = os.environ.get("ARMYHQ_SAMPLE_ACTIVE_USERS")
+    raw = os.environ.get("PPGMS_SAMPLE_ACTIVE_USERS")
     names = [n.strip().lower() for n in raw.split(",")] if raw is not None else list(DEFAULT_ACTIVE_SAMPLE_USERS)
     return {n for n in names if n}
 
 
 class Command(BaseCommand):
-    help = "Create synthetic sample accounts. Password from ARMYHQ_SAMPLE_PASSWORD (min 12 chars)."
+    help = "Create synthetic sample accounts. Password from PPGMS_SAMPLE_PASSWORD (min 12 chars)."
 
     @transaction.atomic
     def handle(self, *args, **opts):
         # Production DEBUG stays off. This separate, explicit flag permits only synthetic sample fixtures
         # on a deliberately configured sample deployment; never enable it for real operational data.
-        sample_mode = _env("ARMYHQ_SAMPLE_MODE", "ARMYHQ_DEMO_MODE", "0").strip().lower() in ("1", "true", "yes", "on")
+        sample_mode = _env("PPGMS_SAMPLE_MODE", "PPGMS_DEMO_MODE", "0").strip().lower() in ("1", "true", "yes", "on")
         if not settings.DEBUG and not sample_mode:
-            raise CommandError("Sample data is disabled. Set ARMYHQ_SAMPLE_MODE=1 only for a synthetic sample deployment.")
-        password = _env("ARMYHQ_SAMPLE_PASSWORD", "ARMYHQ_DEMO_PASSWORD", "")
+            raise CommandError("Sample data is disabled. Set PPGMS_SAMPLE_MODE=1 only for a synthetic sample deployment.")
+        password = _env("PPGMS_SAMPLE_PASSWORD", "PPGMS_DEMO_PASSWORD", "")
         if len(password) < 12:
-            raise CommandError("Set ARMYHQ_SAMPLE_PASSWORD (12+ characters).")
+            raise CommandError("Set PPGMS_SAMPLE_PASSWORD (12+ characters).")
         active_names = _active_sample_usernames()
-        army_cmd = OU.objects.filter(code="BARI-ARMY").first()
-        if not army_cmd:
+        guard_cmd = OU.objects.filter(code="BARI-PPG").first()
+        if not guard_cmd:
             raise CommandError("Run `manage.py seed_reference_data` first.")
-        # The supplied Army structure (Taliska Guud, directorates, Qaybta commands). Synthetic deployments only: a real
-        # deployment applies it deliberately with `manage.py apply_army_structure` (dry run first).
-        call_command("apply_army_structure", "--apply", stdout=self.stdout)
-        OU.objects.filter(code="BARI-ARMY-SAMPLE-A").first() or OU.objects.create(
-            code="BARI-ARMY-SAMPLE-A", name_en="Synthetic Unit A", name_so="Cutubka Tijaabada A",
-            level=OU.Level.UNIT, parent=army_cmd)
+        # The supplied Guard structure (Taliska Guud, directorates, Qaybta commands). Synthetic deployments only: a real
+        # deployment applies it deliberately with `manage.py apply_legacy_structure` (dry run first).
+        call_command("apply_legacy_structure", "--apply", stdout=self.stdout)
+        OU.objects.filter(code="BARI-PPG-SAMPLE-A").first() or OU.objects.create(
+            code="BARI-PPG-SAMPLE-A", name_en="Synthetic Unit A", name_so="Cutubka Tijaabada A",
+            level=OU.Level.UNIT, parent=guard_cmd)
         for region in OTHER_REGIONS:  # one synthetic unit per region so each region's unit admin has a unit
-            region_army = OU.objects.filter(code=f"{region.upper()}-ARMY").first()
-            if region_army:
-                OU.objects.filter(code=f"{region.upper()}-ARMY-SAMPLE-A").first() or OU.objects.create(
-                    code=f"{region.upper()}-ARMY-SAMPLE-A", name_en="Synthetic Unit A", name_so="Cutubka Tijaabada A",
-                    level=OU.Level.UNIT, parent=region_army)
+            region_guard = OU.objects.filter(code=f"{region.upper()}-PPG").first()
+            if region_guard:
+                OU.objects.filter(code=f"{region.upper()}-PPG-SAMPLE-A").first() or OU.objects.create(
+                    code=f"{region.upper()}-PPG-SAMPLE-A", name_en="Synthetic Unit A", name_so="Cutubka Tijaabada A",
+                    level=OU.Level.UNIT, parent=region_guard)
         for username, (full, role_code, unit_code, branch_code) in SAMPLE_USERS.items():
             multi = not isinstance(unit_code, str)  # several units: one role assignment per unit
             codes = [c for c in ([unit_code] if not multi else unit_code) if OU.objects.filter(code=c).exists()]
@@ -159,7 +159,7 @@ class Command(BaseCommand):
                 if username not in active_names and user.is_active:
                     User.objects.filter(pk=user.pk).update(is_active=False)  # shared seed password: off unless listed on purpose
                     revoke_user_sessions(user)
-                if _env("ARMYHQ_SAMPLE_RESET", "ARMYHQ_DEMO_RESET", "0") == "1":
+                if _env("PPGMS_SAMPLE_RESET", "PPGMS_DEMO_RESET", "0") == "1":
                     user.set_password(password)
                     user.must_change_password = True
                     user.temp_password_expires_at = temp_password_deadline()
@@ -184,20 +184,20 @@ class Command(BaseCommand):
                 RoleAssignment.objects.filter(user=user, role=role, org_unit__level=OU.Level.HQ).delete()
             for code in codes:
                 RoleAssignment.objects.get_or_create(user=user, role=role, org_unit=OU.objects.get(code=code), branch=branch)
-        self._sample_personnel(army_cmd)
+        self._sample_personnel(guard_cmd)
         self._sample_team()
         self._sample_logistics_training()
         self.stdout.write(self.style.SUCCESS(
             f"Synthetic sample users ready. Enabled: {', '.join(sorted(active_names))}; all other sample accounts are disabled. "
             "Privileged roles must enrol MFA on first login."))
 
-    def _sample_personnel(self, army_cmd):
-        """Add a few clearly fake people (sample only). Ranks are the official approved Army ranks."""
-        unit = OU.objects.get(code="BARI-ARMY-SAMPLE-A")
+    def _sample_personnel(self, guard_cmd):
+        """Add a few clearly fake people (sample only). Ranks are the official approved Guard ranks."""
+        unit = OU.objects.get(code="BARI-PPG-SAMPLE-A")
         if Personnel.objects.filter(org_unit=unit).exists():
             return
         for i in range(1, 9):
-            rank = Rank.objects.get(branch=army_cmd.branch, code=("PPG-01", "PPG-03", "PPG-05", "PPG-10")[i % 4])
+            rank = Rank.objects.get(branch=guard_cmd.branch, code=("PPG-01", "PPG-03", "PPG-05", "PPG-10")[i % 4])
             personnel_services.create_personnel(
                 None, full_name=f"Sample Person {i:02d}", phone=f"+25290000{i:04d}", service_number=f"SAMPLE-{i:04d}",
                 org_unit=unit, rank=rank, status="active", effective_date=None, reason="Synthetic sample record")
@@ -218,7 +218,7 @@ class Command(BaseCommand):
         """Approve two harmless sample categories directly (DEBUG only) and add synthetic stock and assets."""
         from apps.logistics.models import Asset, InventoryCategory, StockLine
         InventoryCategory.objects.filter(code__in=["general_supplies", "vehicles"]).update(approval_status="approved")
-        unit = OU.objects.get(code="BARI-ARMY-SAMPLE-A")
+        unit = OU.objects.get(code="BARI-PPG-SAMPLE-A")
         supplies = InventoryCategory.objects.get(code="general_supplies")
         vehicles = InventoryCategory.objects.get(code="vehicles")
         StockLine.objects.get_or_create(category=supplies, org_unit=unit, defaults={"quantity": 40, "reorder_level": 50, "uom": "boxes"})

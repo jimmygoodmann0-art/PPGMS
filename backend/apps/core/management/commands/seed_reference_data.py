@@ -1,4 +1,4 @@
-"""Idempotent seed of system reference data: permissions, roles, branches, organization, official Army ranks, template.
+"""Idempotent seed of system reference data: permissions, roles, branches, organization, official Guard ranks, template.
 
 Safe to re-run. Roles/permissions are system-defined and are re-synced; organization units
 and ranks are only created if missing, so administrator edits and rank approvals are kept.
@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from apps.organization.models import DesignationRule, SpecialistDesignation, UnitType
 from apps.organization.models import OrganizationalUnit as OU
-from apps.organization.reference import ensure_reference, tag_regional_army_commands
+from apps.organization.reference import ensure_reference, tag_regional_guard_commands
 from apps.attendance.models import AbsenceReason
 from apps.attendance.situation import FIGURE_KEYS
 from apps.personnel.models import AppointmentType, Personnel
@@ -56,7 +56,7 @@ PERMISSIONS = {
     "survivor.approve": "Authorize survivor allocations and close cases (never your own proposal)",
     "weapons.manage": "Register weapons, issue them to personnel, take them back and record condition for units in scope",
     "vehicles.view": "View the military vehicle register (Vehicle ID, plate, driver, location, status, history) for units in scope; every view is audited",
-    "vehicles.create": "Register Army vehicles into units in scope",
+    "vehicles.create": "Register Guard vehicles into units in scope",
     "vehicles.edit": "Edit vehicle details, assign drivers and custodians, record location, status, maintenance and documents for units in scope",
     "vehicles.transfer": "Transfer vehicles between units (needs authority in both the sending and receiving unit)",
     "vehicles.dispose": "Propose decommissioning/disposal of a vehicle (the proposal needs separate approval)",
@@ -101,16 +101,16 @@ PERMISSIONS = {
     "integrations.manage": "Create, change, rotate and revoke integration clients (headquarters)",
     "org.structure_propose": "Propose and submit changes to organizational levels and strength standards (headquarters)",
     "org.structure_approve": "Approve or reject proposed structure changes (headquarters); cannot approve one's own proposal",
-    "search.cross_service": "Search personnel across all Army units within the records the user is otherwise allowed to see",
+    "search.cross_service": "Search personnel across all Guard units within the records the user is otherwise allowed to see",
     "disciplinary.view": "View a person's disciplinary history in scope (encrypted, every view is audited)",
     "disciplinary.manage": "Add disciplinary entries and corrections in scope (entries are append-only)",
     "documents.view": "List and download service documents on personnel files in scope (every access is audited)",
     "documents.manage": "Upload and withdraw service documents on personnel files in scope",
-    "reports.combined": "See combined Army summaries (headquarters-wide; command authority). Aggregates only",
+    "reports.combined": "See combined Guard summaries (headquarters-wide; command authority). Aggregates only",
     "restricted.access": "Reach personnel records inside restricted units. Never implied by any other permission",
     "tasks.view": "View administrative tasks of units in scope",
     "tasks.manage": "Record, assign, start, complete and cancel administrative tasks of units in scope (headquarters administrators and super administrator)",
-    "changes.propose": "Propose hierarchy-affecting changes (personnel transfers) with the Army order that authorizes them (headquarters); nothing applies until the super administrator approves",
+    "changes.propose": "Propose hierarchy-affecting changes (personnel transfers) with the Guard order that authorizes them (headquarters); nothing applies until the super administrator approves",
     "changes.approve": "Approve, reject or start review of proposed hierarchy changes (super administrator); cannot approve one's own request except as the super administrator's own immediate entry",
     "food.view": "View food stores, suppliers, allocations and expiry warnings in scope",
     "food.manage": "Receive food from suppliers, allocate it to units and record deliveries in scope (headquarters administrators and super administrator)",
@@ -158,7 +158,7 @@ REPORT_TYPES = [  # code, kind, name_en, name_so, figure keys
     ("training_request", "request", "Training request", "Codsi tababar", []),
 ]
 REPORT_TYPES.append(("unit_situation_report", "report", "Unit situation report", "Warbixinta xaaladda cutubka", FIGURE_KEYS))
-# Absence reasons: neutral starting set, editable data. None requires a document until the army decides.
+# Absence reasons: neutral starting set, editable data. None requires a document until the guard decides.
 ABSENCE_REASONS = [("illness", "Illness", "Jiro"), ("official_duty", "Official duty away from the unit", "Hawl rasmi meel kale"),
                    ("unexplained", "No reason given", "Sabab lama bixin")]
 BASIC = ["dashboard.view", "org.view", "ranks.view"]
@@ -193,7 +193,7 @@ ROLES = {
     "structure_approver": ("Structure approver", "Ansixiyaha qaab-dhismeedka", True, False, ["headquarters"],
                            ["dashboard.view", "org.view", "org.structure_approve"]),
     # The two highest command appointments (President / Commander-in-Chief; Commander of the Puntland Defense Forces) are
-    # ranks in the Army catalogue; ACCESS is by role, so assign this role to those two people. Read-only oversight, HQ-wide,
+    # ranks in the Guard catalogue; ACCESS is by role, so assign this role to those two people. Read-only oversight, HQ-wide,
     # across the services. Deliberately has no restricted.access.
     "command_authority": ("Command authority", "Awoodda taliska", True, False, ["headquarters"],
                           BASIC + ["personnel.view", "reports.view", "reports.summary", "analytics.view",
@@ -237,7 +237,7 @@ ROLES = {
     # Finance duties are split four ways: the payroll officer PREPARES (runs, payment instructions, arrears), the approver AUTHORISES,
     # the payment officer EXECUTES (sends the payment outside the system and records it), the reconciler CHECKS it against the
     # statement; the auditor only reads the audit log. The service layer also refuses self-approval, so one person holding two
-    # roles still cannot approve, execute or reconcile their own work. Names/levels to confirm with the army.
+    # roles still cannot approve, execute or reconcile their own work. Names/levels to confirm with the guard.
     "payroll_officer": ("Payroll officer", "Sarkaalka mushaharka", True, False, ["headquarters", "region", "branch_command"],
                         BASIC + ["payroll.view", "payroll.manage", "payroll.review", "payment.prepare", "arrears.manage", "survivor.view"]),
     "payroll_approver": ("Payroll approver", "Ansixiyaha mushaharka", True, False, ["headquarters", "region", "branch_command"],
@@ -252,11 +252,11 @@ ROLES = {
     "read_only": ("Read-only user", "Isticmaale akhrin oo keliya", False, False, [],
                   BASIC + ["personnel.view", "reports.view"]),
 }
-# Command appointments supplied by army personnel. code, Somali, English working label, unit type it belongs to, one holder per unit.
+# Command appointments supplied by guard personnel. code, Somali, English working label, unit type it belongs to, one holder per unit.
 # Assumptions to confirm: Taliye Guuto follows the Taliye Qaybeed / Taliye Urur pattern; Abaanduule is confirmed (2026-10-23) as the
-# Battalion Executive Officer / Second-in-Command (Urur level). Kept non-exclusive until the army says whether a Urur has only one.
+# Battalion Executive Officer / Second-in-Command (Urur level). Kept non-exclusive until the guard says whether a Urur has only one.
 # Standard departments of the force. Names only: no people, no posts. Created once; administrator edits are never overwritten.
-# code, English, Somali (working translation, to be confirmed by the army), restricted roster, sort order
+# code, English, Somali (working translation, to be confirmed by the guard), restricted roster, sort order
 DEPARTMENTS = [
     ("COMMAND_ADMIN", "Command and Administration", "Taliska iyo Maamulka", False, 10),
     ("HR", "Human Resources", "Maamulka Shaqaalaha", False, 20),
@@ -271,7 +271,7 @@ DEPARTMENTS = [
 FORMATION_ROLES = {"TALISKA_GUUD": "ghq", "QAYB": "regional", "GUUTO": "brigade", "URUR": "battalion"}
 # code -> (role, Somali, English, unit type it belongs to or None for any unit, exclusive). Leadership offices for unit profiles.
 LEADERSHIP_TYPES = [
-    ("TALIYE_GUUD", "commander", "Taliyaha Taliska Guud", "Army Headquarters commander (Taliye Taliska Guud)", "TALISKA_GUUD", True),
+    ("TALIYE_GUUD", "commander", "Taliyaha Taliska Guud", "Guard Headquarters commander (Taliye Taliska Guud)", "TALISKA_GUUD", True),
     ("UNIT_DEPUTY", "deputy", "Ku-xigeenka taliyaha", "Deputy commander", None, True),
     ("ADMIN_LEAD", "administrative", "Madaxa maamulka", "Head of administration", None, True),
     ("DEPT_HEAD", "department_head", "Madaxa waaxda", "Head of department", None, True),
@@ -284,12 +284,12 @@ APPOINTMENT_TYPES = [
     ("TALIYE_URUR", "Taliye Urur", "Urur commander (Taliye Urur)", "URUR", True),
     ("ABAANDUULE", "Abaanduule", "Abaanduule (Battalion Executive Officer / Second-in-Command)", "URUR", False),
 ]
-# Internal key "ARMY" is kept for backward compatibility; the display name is the Presidential Guard (ppg_structure.apply renames
+# Internal key "PPG" is kept for backward compatibility; the display name is the Presidential Guard (ppg_structure.apply renames
 # older databases that still carry the default name).
-BRANCHES = [("ARMY", ppg_structure.NAME_EN, ppg_structure.NAME_SO)]
+BRANCHES = [("PPG", ppg_structure.NAME_EN, ppg_structure.NAME_SO)]
 REGIONS = ["Bari", "Nugaal", "Mudug"]
 
-# Army ranks live in apps/ranks/catalogue.py (the 16 official Puntland Army ranks, as supplied).
+# Guard ranks live in apps/ranks/catalogue.py (the 16 official Puntland Guard ranks, as supplied).
 # The organizational template lives in apps/organization/reference.py.
 
 
@@ -317,7 +317,7 @@ for _role, _codes in {
     "member": ["leave.own"],
 }.items():
     EXTRA.setdefault(_role, []).extend(_codes)
-VEHICLE_CATEGORIES = [  # code, name_en, name_so, sort. Available categories only: seeding does not assert that the Army owns any vehicle of a type.
+VEHICLE_CATEGORIES = [  # code, name_en, name_so, sort. Available categories only: seeding does not assert that the Guard owns any vehicle of a type.
     ("ambulance", "Ambulance", "Gaari bakhaar", 10), ("armored_truck", "Armored truck", "Gawaari hubaysan", 20),
     ("hilux_4x4", "Hilux 4x4", "Hilux 4x4", 30), ("truck", "Truck", "Gawaari xamuul", 40), ("bus", "Bus", "Bas", 50),
     ("motorcycle", "Motorcycle", "Mooto", 60), ("utility", "Utility vehicle", "Gaari adeeg", 70),
@@ -369,7 +369,7 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def add_arguments(self, parser):
-        parser.add_argument("--with-army-regions", action="store_true",
+        parser.add_argument("--with-test-regions", action="store_true",
                             help="Test fixtures only: also create the legacy Bari/Nugaal/Mudug regions and their branch commands. "
                                  "Never used for the Presidential Guard deployment.")
 
@@ -391,7 +391,7 @@ class Command(BaseCommand):
 
         hq = OU.objects.filter(level=OU.Level.HQ).first() or OU.objects.create(
             code="HQ", name_en="Headquarters", name_so="Xarunta Guud", level=OU.Level.HQ)
-        for name in (REGIONS if opts.get("with_army_regions") else []):  # the Presidential Guard has no regions
+        for name in (REGIONS if opts.get("with_guard_regions") else []):  # the Presidential Guard has no regions
             region = OU.objects.filter(code=name.upper()).first() or OU.objects.create(
                 code=name.upper(), name_en=name, name_so=name, level=OU.Level.REGION, parent=hq)
             for bcode, b in branches.items():
@@ -399,12 +399,12 @@ class Command(BaseCommand):
                     code=f"{region.code}-{bcode}", name_en=f"{name} {b.name_en}",
                     name_so=f"{name} {b.name_so}", level=OU.Level.BRANCH, parent=region, branch=b)
 
-        army = branches["ARMY"]
-        # Official Puntland Army ranks (18, as supplied). Idempotent; never overwrites administrator edits or approvals.
-        created, retired = apply_ppg_ranks(Rank, Personnel, army, timezone.now())
+        guard = branches["PPG"]
+        # Official Puntland Guard ranks (18, as supplied). Idempotent; never overwrites administrator edits or approvals.
+        created, retired = apply_ppg_ranks(Rank, Personnel, guard, timezone.now())
         # Organizational template (Taliska Guud ... Unug), specialist designations and the expected relationships.
         types = ensure_reference(UnitType, SpecialistDesignation, DesignationRule)
-        tag_regional_army_commands(OU, ServiceBranch, types)
+        tag_regional_guard_commands(OU, ServiceBranch, types)
         ppg_structure.apply(OU, UnitType, ServiceBranch, AppointmentType, dry_run=False)  # Guard command, its two Horin (escort and reserve), leadership offices (no people)
         for code, so, en, utype, exclusive in APPOINTMENT_TYPES:  # created once; administrator edits are never overwritten
             AppointmentType.objects.get_or_create(code=code, defaults={

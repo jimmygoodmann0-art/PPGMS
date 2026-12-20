@@ -128,7 +128,7 @@ class RouteCompatibilityTests(BaseApiTest):
         added = now - {tuple(r) for r in V14_ROUTES}
         self.assertEqual(added, {("analytics", "analytics"), ("integrations/clients", "integration-client"),
                                  ("organization/structure-changes", "structure-change"), ("organization/change-requests", "change-request"), ("operations/tasks", "unit-task"), ("logistics/suppliers", "food-supplier"), ("logistics/food/receipts", "food-receipt"), ("logistics/food/allocations", "food-allocation"), ("logistics/food/warnings", "food-warning"), ("logistics/food/options", "food-options"),
-                                 ("reports/combined", "report-combined"),  # combined Army report
+                                 ("reports/combined", "report-combined"),  # combined Guard report
                                  ("attendance", "attendance"), ("weapons", "weapons"), ("vehicles", "vehicle"), ("logistics/ammunition", "ammunition"),
                                  ("survivor-cases", "survivor-case"), ("payroll/profiles", "payroll-profile"),
                                  ("payroll/runs", "payroll-run"), ("payroll/personnel", "payroll-personnel"),
@@ -140,7 +140,7 @@ class RouteCompatibilityTests(BaseApiTest):
                                  ("ammo-control", "ammo-control"),
                                  # modules added after 2.0: protective equipment, equipment/vehicle models, inventory catalogue
                                  ("ppe", "ppe"), ("equipment", "equipment"), ("inventories", "inventory"),
-                                 # Army modules: vehicle log and tracking
+                                 # Guard modules: vehicle log and tracking
                                  ("vehicle-tracking", "vehicle-tracking"), ("vehicle-log", "vehicle-log"),
                                  # leave and roster, promotion eligibility, fitness for duty
                                  ("leave", "leave"), ("roster", "roster"), ("promotion", "promotion"), ("fitness", "fitness")})  # attendance, weapons, ammunition and payroll modules

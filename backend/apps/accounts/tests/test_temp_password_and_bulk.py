@@ -99,10 +99,10 @@ class BulkCreateTests(PersonnelBase):
         return self.client_for(self.make_user("adm", "hq_admin"))
 
     def test_preview_writes_nothing_and_commit_creates_accounts_roles_and_links(self):
-        p = self.person("BARI-ARMY-A", "Cabdi Nuur", service_number="A-100")
+        p = self.person("BARI-PPG-A", "Cabdi Nuur", service_number="A-100")
         c = self.admin()
         lines = (self.HEADER,
-                 "Cabdi Nuur,,,read_only,BARI-ARMY-A,,A-100,so",
+                 "Cabdi Nuur,,,read_only,BARI-PPG-A,,A-100,so",
                  "Ali Warsame,,ali@example.com,read_only,HQ,,,en",
                  "Ali Warsame,,,read_only,HQ,,,")
         before = User.objects.count()
@@ -119,14 +119,14 @@ class BulkCreateTests(PersonnelBase):
         self.assertTrue(u.must_change_password)
         self.assertIsNotNone(u.temp_password_expires_at)
         self.assertEqual(Personnel.objects.get(pk=p.pk).account_id, u.pk)
-        self.assertTrue(RoleAssignment.objects.filter(user=u, role__code="read_only", org_unit__code="BARI-ARMY-A").exists())
+        self.assertTrue(RoleAssignment.objects.filter(user=u, role__code="read_only", org_unit__code="BARI-PPG-A").exists())
         self.assertEqual(User.objects.get(username="ali.warsame").email, "ali@example.com")
         first = r.data["created"][0]
         self.assertEqual(self.login(APIClient(), first["username"], first["temporary_password"]).status_code, 200)
         self.assertEqual(AuditEvent.objects.filter(action="user.create", metadata__via="bulk").count(), 3)
 
     def test_any_bad_row_blocks_the_whole_file(self):
-        self.person("BARI-ARMY-A", "Linked Person", service_number="A-200")
+        self.person("BARI-PPG-A", "Linked Person", service_number="A-200")
         c = self.admin()
         taken = self.make_user("taken.name", "read_only")
         lines = (self.HEADER,
@@ -155,9 +155,9 @@ class BulkCreateTests(PersonnelBase):
         self.assertEqual(User.objects.count(), before)
 
     def test_person_already_linked_or_duplicated_in_file_is_refused(self):
-        p = self.person("BARI-ARMY-A", "Has Login", service_number="A-300")
+        p = self.person("BARI-PPG-A", "Has Login", service_number="A-300")
         Personnel.objects.filter(pk=p.pk).update(account=self.make_user("has.login", "read_only"))
-        self.person("BARI-ARMY-A", "Twice Listed", service_number="A-301")
+        self.person("BARI-PPG-A", "Twice Listed", service_number="A-301")
         c = self.admin()
         r = self.post(c, csv_file(self.HEADER, "Has Login,,,read_only,HQ,,A-300,",
                                   "Twice Listed,,,read_only,HQ,,A-301,", "Twice Listed,tw.two,,read_only,HQ,,A-301,"))

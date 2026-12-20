@@ -12,7 +12,7 @@ URL = "/api/v1/dashboard/"
 
 class DashboardTrendTests(LeaveBase):
     def test_new_records_trend_counts_only_the_callers_scope(self):
-        self.person("BARI-ARMY-B", "Elsewhere One")
+        self.person("BARI-PPG-B", "Elsewhere One")
         # age two of the unit-A people into the previous 30-day window and one beyond it
         old = timezone.now() - timedelta(days=40)
         Personnel.objects.filter(pk=self.p2.pk).update(created_at=old)

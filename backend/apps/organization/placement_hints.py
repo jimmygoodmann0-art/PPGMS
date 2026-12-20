@@ -10,7 +10,7 @@ is a medical unit). A unit with no function is a general unit.
 """
 from apps.organization.models import OrganizationalUnit
 
-# code -> (English, Somali). The Somali labels are working translations to confirm with the army.
+# code -> (English, Somali). The Somali labels are working translations to confirm with the guard.
 SPECIALTIES = {
     "infantry": ("Infantry / general duty", "Ciidan guud"),
     "medical": ("Medical", "Caafimaad"),

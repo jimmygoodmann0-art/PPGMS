@@ -51,18 +51,18 @@ class RankTests(BaseApiTest):
         self.assertEqual(qs.count(), 14)
         self.assertEqual([(r.name_so, r.name_en) for r in qs], self.OFFICIAL)  # exact names, exact order
         self.assertEqual([r.sort_order for r in qs], list(range(1, 15)))
-        self.assertEqual({r.branch.code for r in qs}, {"ARMY"})  # internal branch key
+        self.assertEqual({r.branch.code for r in qs}, {"PPG"})  # internal branch key
         self.assertFalse(qs.exclude(approval_status="approved").exists())
         colonel = Rank.objects.get(name_so="Gaashaanle Sare")
         self.assertEqual((colonel.name_en, colonel.abbreviation), ("Colonel", "G. Sare"))
         self.assertEqual(Rank.objects.get(name_so="Gaashaanle Dhexe").abbreviation, "G. Dhexe")
-        self.assertFalse(Rank.objects.filter(code__startswith="PA-").exists())  # legacy Army list is not seeded
+        self.assertFalse(Rank.objects.filter(code__startswith="PA-").exists())  # legacy Guard list is not seeded
 
     def test_seed_is_idempotent_and_keeps_edits(self):
         from django.core.management import call_command
         r = Rank.objects.get(code="PPG-10")
         Rank.objects.filter(pk=r.pk).update(name_so="Kabtan")
-        call_command("seed_reference_data", "--with-army-regions", verbosity=0)
+        call_command("seed_reference_data", "--with-test-regions", verbosity=0)
         r.refresh_from_db()
         self.assertEqual((Rank.objects.count(), r.approval_status, r.name_so), (14, "approved", "Kabtan"))
 
@@ -103,12 +103,12 @@ class RankTests(BaseApiTest):
 
     def test_duplicate_rank_code_per_branch_is_rejected(self):
         c = self.client_for(self.make_user("adm", "hq_admin"))
-        army = Rank.objects.get(code="PPG-01").branch
-        r = c.post("/api/v1/ranks/", {"branch": str(army.pk), "category": "enlisted", "code": "ppg-01",
+        guard = Rank.objects.get(code="PPG-01").branch
+        r = c.post("/api/v1/ranks/", {"branch": str(guard.pk), "category": "enlisted", "code": "ppg-01",
                                       "name_en": "Dup"}, format="json")
         self.assertEqual(r.status_code, 400)
         self.assertIn("rank_code_taken", self.codes(r, "code"))
-        other = army.__class__.objects.get(code="OTHER")
+        other = guard.__class__.objects.get(code="OTHER")
         r = c.post("/api/v1/ranks/", {"branch": str(other.pk), "category": "enlisted", "code": "E-1",
                                       "name_en": "Other Recruit"}, format="json")
         self.assertEqual(r.status_code, 201, r.data)
@@ -147,7 +147,7 @@ class OrganizationRuleTests(BaseApiTest):
 
     def test_structure_is_immutable_and_versioned(self):
         c = self.client_for(self.make_user("adm", "hq_admin"))
-        u = self.unit("BARI-ARMY")
+        u = self.unit("BARI-PPG")
         url = f"/api/v1/organization/units/{u.pk}/"
         r = c.patch(url, {"parent": str(self.unit("NUGAAL").pk), "version": 1}, format="json")
         self.assertIn("immutable_field", self.codes(r, "parent"))

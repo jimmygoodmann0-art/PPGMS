@@ -21,16 +21,16 @@ class AccessReportTests(BaseApiTest):
     def setUpTestData(cls):
         super().setUpTestData()
         # The reference seed has no unit-level nodes; create the one these tests use.
-        OU.objects.create(code="BARI-ARMY-A", name_en="BARI-ARMY-A", level="unit",
-                          parent=OU.objects.get(code="BARI-ARMY"))
+        OU.objects.create(code="BARI-PPG-A", name_en="BARI-PPG-A", level="unit",
+                          parent=OU.objects.get(code="BARI-PPG"))
 
     def setUp(self):
         super().setUp()
         self.sup = self.make_user("boss", "super_admin")
-        self.cmdr = self.make_user("cmdr", "unit_commander", unit="BARI-ARMY-A")
-        self.idle = self.make_user("idle", "member", unit="BARI-ARMY")
+        self.cmdr = self.make_user("cmdr", "unit_commander", unit="BARI-PPG-A")
+        self.idle = self.make_user("idle", "member", unit="BARI-PPG")
         RoleAssignment.objects.filter(user=self.idle).update(revoked_at=timezone.now())
-        self.off = self.make_user("gone", "unit_commander", unit="BARI-ARMY-A")
+        self.off = self.make_user("gone", "unit_commander", unit="BARI-PPG-A")
         User.objects.filter(pk=self.off.pk).update(is_active=False)
 
     def users(self, **kw):
@@ -43,7 +43,7 @@ class AccessReportTests(BaseApiTest):
         self.assertEqual((boss["role"], boss["status"], boss["scope"]["global"]), ("super_admin", "active", True))
         self.assertIn("weapons.manage", boss["permissions"])
         cmdr = u["cmdr"]["assignments"][0]
-        self.assertEqual((cmdr["scope"]["unit_code"], cmdr["scope"]["global"]), ("BARI-ARMY-A", False))
+        self.assertEqual((cmdr["scope"]["unit_code"], cmdr["scope"]["global"]), ("BARI-PPG-A", False))
         self.assertIn("every unit below it", cmdr["scope"]["text"])
         self.assertIn("weapons.view", cmdr["permissions"])
         self.assertNotIn("weapons.manage", cmdr["permissions"])

@@ -9,7 +9,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 
 from apps.accounts import webauthn as w
 
-RP, ORIGIN = "army.example.so", "https://army.example.so"
+RP, ORIGIN = "guard.example.so", "https://guard.example.so"
 
 
 def cb(v):  # tiny CBOR encoder for the shapes the tests need

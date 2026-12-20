@@ -16,9 +16,9 @@ COMBINED = "/api/v1/reports/combined/"
 class StrengthTrendTests(PersonnelBase):
     def setUp(self):
         super().setUp()
-        self.a = self.person("BARI-ARMY-A", "Alpha One")
-        self.b = self.person("BARI-ARMY-A", "Alpha Two")
-        self.gone = self.person("BARI-ARMY-B", "Bravo One")
+        self.a = self.person("BARI-PPG-A", "Alpha One")
+        self.b = self.person("BARI-PPG-A", "Alpha Two")
+        self.gone = self.person("BARI-PPG-B", "Bravo One")
         Personnel.objects.filter(pk=self.gone.pk).update(status="retired")
 
     def test_snapshot_counts_total_and_serving_and_is_idempotent(self):
@@ -29,10 +29,10 @@ class StrengthTrendTests(PersonnelBase):
         self.assertEqual(StrengthSnapshot.objects.count(), 1)
 
     def test_restricted_units_are_left_out_of_the_open_series(self):
-        OU.objects.filter(code="BARI-ARMY-B").update(restricted=True)
+        OU.objects.filter(code="BARI-PPG-B").update(restricted=True)
         snap = strength_trend.take_snapshot()
         self.assertEqual((snap.serving_all, snap.serving_open), (2, 2))
-        OU.objects.filter(code="BARI-ARMY-A").update(restricted=True)
+        OU.objects.filter(code="BARI-PPG-A").update(restricted=True)
         StrengthSnapshot.objects.all().delete()
         snap = strength_trend.take_snapshot()
         self.assertEqual((snap.serving_all, snap.serving_open), (2, 0))

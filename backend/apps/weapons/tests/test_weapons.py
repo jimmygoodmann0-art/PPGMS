@@ -14,11 +14,11 @@ class WeaponBase(PersonnelBase):
         super().setUp()
         InventoryCategory.objects.filter(code="weapons").update(approval_status="approved")
         self.cat = InventoryCategory.objects.get(code="weapons")
-        self.unit_a, self.unit_b = self.unit("BARI-ARMY-A"), self.unit("BARI-ARMY-B")
-        self.armourer = self.client_for(self.make_user("armourer", "weapons_custodian", unit="BARI-ARMY"))
-        self.s1 = self.person("BARI-ARMY-A", "Rifleman One", rank="PPG-03", service_number="S-1")
-        self.s2 = self.person("BARI-ARMY-A", "Rifleman Two", rank="PPG-03", service_number="S-2")
-        self.away = self.person("BARI-ARMY-B", "Other Unit Soldier", rank="PPG-03", service_number="S-9")
+        self.unit_a, self.unit_b = self.unit("BARI-PPG-A"), self.unit("BARI-PPG-B")
+        self.armourer = self.client_for(self.make_user("armourer", "weapons_custodian", unit="BARI-PPG"))
+        self.s1 = self.person("BARI-PPG-A", "Rifleman One", rank="PPG-03", service_number="S-1")
+        self.s2 = self.person("BARI-PPG-A", "Rifleman Two", rank="PPG-03", service_number="S-2")
+        self.away = self.person("BARI-PPG-B", "Other Unit Soldier", rank="PPG-03", service_number="S-9")
 
     def register(self, serial="AK-0001", unit=None, c=None, **kw):
         body = {"category": str(self.cat.pk), "org_unit": str((unit or self.unit_a).pk), "serial": serial,
@@ -68,15 +68,15 @@ class RegisterTests(WeaponBase):
         self.assertFalse(Asset.objects.filter(identifier="SNEAK-1").exists())
 
     def test_only_authorized_users_reach_the_register(self):
-        for user in (self.make_user("uadm", "unit_admin", unit="BARI-ARMY-A"),
-                     self.make_user("mem", "member", unit="BARI-ARMY")):
+        for user in (self.make_user("uadm", "unit_admin", unit="BARI-PPG-A"),
+                     self.make_user("mem", "member", unit="BARI-PPG")):
             c = self.client_for(user)
             self.assertEqual(c.get(W).status_code, 403, user.username)
             self.assertEqual(self.register(c=c).status_code, 403, user.username)
 
     def test_scope_limits_what_a_custodian_sees(self):
         self.weapon("AK-1")
-        far = self.client_for(self.make_user("far", "weapons_custodian", unit="NUGAAL-ARMY"))
+        far = self.client_for(self.make_user("far", "weapons_custodian", unit="NUGAAL-PPG"))
         self.assertEqual(far.get(W).json()["results"], [])
         self.assertEqual(far.get(f"{W}{Asset.objects.get(identifier='AK-1').pk}/").status_code, 404)
 
@@ -90,7 +90,7 @@ class CustodyTests(WeaponBase):
         r = self.issue(self.w)
         self.assertEqual(r.status_code, 200, r.content)
         d = r.json()
-        self.assertEqual((d["status"], d["issued_to_unit"]["code"], d["custody"]["personnel"]["service_number"]), ("issued", "BARI-ARMY-A", "S-1"))
+        self.assertEqual((d["status"], d["issued_to_unit"]["code"], d["custody"]["personnel"]["service_number"]), ("issued", "BARI-PPG-A", "S-1"))
         self.assertEqual((d["custody"]["authority_ref"], d["custody"]["issued_by"]), ("Order 5/2026", "armourer"))
         self.assertTrue(AuditEvent.objects.filter(action="weapon.issued").exists())
         self.assertTrue(AssetEvent.objects.filter(asset=self.w, kind="custody_issue").exists())
@@ -140,10 +140,10 @@ class CustodyTests(WeaponBase):
     def test_a_weapon_issued_to_a_unit_keeps_that_state_after_the_soldier_returns_it(self):
         self.armourer.post(f"/api/v1/logistics/assets/{self.w.pk}/change/",
                            {"action": "issue", "to_unit": str(self.unit_b.pk), "version": Asset.objects.get(pk=self.w.pk).version}, format="json")
-        b_soldier = self.person("BARI-ARMY-B", "Rifleman B", rank="PPG-03", service_number="S-B")
+        b_soldier = self.person("BARI-PPG-B", "Rifleman B", rank="PPG-03", service_number="S-B")
         self.assertEqual(self.issue(self.w, person=b_soldier).status_code, 200)
         r = self.give_back(self.w).json()
-        self.assertEqual((r["status"], r["issued_to_unit"]["code"]), ("issued", "BARI-ARMY-B"))
+        self.assertEqual((r["status"], r["issued_to_unit"]["code"]), ("issued", "BARI-PPG-B"))
 
     def test_ordinary_asset_actions_are_blocked_while_in_custody(self):
         self.issue(self.w)

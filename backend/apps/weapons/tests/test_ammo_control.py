@@ -88,7 +88,7 @@ class FlagTests(AmmoControlBase):
         self.assertEqual([x["entries"] for x in self.flags()["repeated_loss"]], [2])
 
     def test_a_heavy_draw_is_flagged_only_against_peers(self):
-        peers = [self.person("BARI-ARMY-A", f"Peer {i}", service_number=f"P-{i}") for i in range(3)]
+        peers = [self.person("BARI-PPG-A", f"Peer {i}", service_number=f"P-{i}") for i in range(3)]
         for i, p in enumerate(peers):
             self.give(100, f"VP{i}", person=p)
         self.give(500, "VBIG", person=self.s1)
@@ -132,7 +132,7 @@ class TraceTests(AmmoControlBase):
 
     def test_people_outside_scope_see_nothing(self):
         self.give(90, "V1", lot="LOT-5")
-        outsider = self.client_for(self.make_user("outsider", "weapons_custodian", unit="BARI-ARMY-B"))
+        outsider = self.client_for(self.make_user("outsider", "weapons_custodian", unit="BARI-PPG-B"))
         r = outsider.get(f"{C}trace/", {"lot": "LOT-5"})
         self.assertEqual(r.json()["lot"]["issues"], [])
         self.assertEqual(outsider.get(f"{C}events/").json()["results"], [])

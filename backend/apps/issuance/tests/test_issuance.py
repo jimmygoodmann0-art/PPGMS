@@ -22,8 +22,8 @@ class IssuanceBase(PersonnelBase):
     def setUp(self):
         super().setUp()
         self.hq = self.client_for(self.make_user("hq_cred", "hq_admin"))
-        self.member = self.client_for(self.make_user("member_cred", "member", unit="BARI-ARMY"))
-        self.officer = self.person("BARI-ARMY-A", "Cred Officer", service_number="PA-123456")
+        self.member = self.client_for(self.make_user("member_cred", "member", unit="BARI-PPG"))
+        self.officer = self.person("BARI-PPG-A", "Cred Officer", service_number="PA-123456")
 
     def with_photo(self, person=None):
         profile_svc.save_photo(person or self.officer, jpeg())
@@ -81,7 +81,7 @@ class IdCardTests(IssuanceBase):
 
 class LetterTests(IssuanceBase):
     def test_issue_letter_and_public_check_has_fingerprint(self):
-        body = {"org_unit": str(self.unit("BARI-ARMY-A").pk), "subject": "Transfer notice", "body": "Please receive the bearer.",
+        body = {"org_unit": str(self.unit("BARI-PPG-A").pk), "subject": "Transfer notice", "body": "Please receive the bearer.",
                 "recipient": "Commander, Bari", "signed_title": "Chief of Staff"}
         r = self.hq.post(URL + "letter/", body, format="json")
         self.assertEqual(r.status_code, 201, r.data)
@@ -91,12 +91,12 @@ class LetterTests(IssuanceBase):
         self.assertNotIn("body", pub)
 
     def test_letter_needs_subject_and_text(self):
-        unit = str(self.unit("BARI-ARMY-A").pk)
+        unit = str(self.unit("BARI-PPG-A").pk)
         self.assertEqual(self.hq.post(URL + "letter/", {"org_unit": unit, "subject": "", "body": "x"}, format="json").status_code, 400)
         self.assertEqual(self.hq.post(URL + "letter/", {"org_unit": unit, "subject": "x", "body": ""}, format="json").status_code, 400)
 
     def test_list_is_scoped_and_audited(self):
-        unit = str(self.unit("BARI-ARMY-A").pk)
+        unit = str(self.unit("BARI-PPG-A").pk)
         self.hq.post(URL + "letter/", {"org_unit": unit, "subject": "A", "body": "b"}, format="json")
         r = self.hq.get(URL)
         self.assertEqual((r.status_code, len(r.data["results"])), (200, 1))

@@ -3,7 +3,7 @@
 A user holding `system.full_access` (super_admin) passes these checks: the super administrator may approve, verify, authorise and
 confirm their own work. Nothing else is overridden: state, amounts, evidence and permissions still apply, and no other role is
 affected. Every use is written to the audit log as `breakglass.override` with the check that was skipped (and a reason, if one was sent
-in the optional X-Override-Reason header). Switch the override off completely with ARMYHQ_BREAK_GLASS=0.
+in the optional X-Override-Reason header). Switch the override off completely with PPGMS_BREAK_GLASS=0.
 """
 from contextvars import ContextVar
 

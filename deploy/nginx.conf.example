@@ -1,16 +1,16 @@
 # Example reverse proxy: one origin for the SPA and the API (cookies + CSRF rely on this).
-# Replace armyhq.example.org and certificate paths. Review before use; this is not a certified configuration.
+# Replace ppgms.example.org and certificate paths. Review before use; this is not a certified configuration.
 server {
     listen 80;
-    server_name armyhq.example.org;
+    server_name ppgms.example.org;
     return 301 https://$host$request_uri;
 }
 
 server {
     listen 443 ssl http2;
-    server_name armyhq.example.org;
-    ssl_certificate     /etc/ssl/armyhq/fullchain.pem;
-    ssl_certificate_key /etc/ssl/armyhq/privkey.pem;
+    server_name ppgms.example.org;
+    ssl_certificate     /etc/ssl/ppgms/fullchain.pem;
+    ssl_certificate_key /etc/ssl/ppgms/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
     ssl_prefer_server_ciphers off;
 
@@ -25,7 +25,7 @@ server {
     add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-PVqCcdDSOw6gB97Rm6MrZndgC1CEV1vNsy3KIjxGPiA='; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" always;
 
     # Single-page app (built with `npm run build`)
-    root /var/www/armyhq;
+    root /var/www/ppgms;
     location / { try_files $uri /index.html; add_header Cache-Control "no-cache"; }
     # Installable app files: always revalidate so updates reach devices (no add_header here, so the security headers above still apply)
     location = /sw.js { expires -1; try_files $uri =404; }

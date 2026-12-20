@@ -268,7 +268,7 @@ def audit_denied_duplicate(request, kind):
 
 # ---------------------------------------------------------------- reporting lines (supervisor / login link)
 #
-# Seniority is the rank's `sort_order` inside one service: HIGHER = MORE SENIOR (Army: Dable=1 ... President=18). Retired provisional ranks are parked at sort_order >= 1000 and are inactive:
+# Seniority is the rank's `sort_order` inside one service: HIGHER = MORE SENIOR (Guard: Dable=1 ... President=18). Retired provisional ranks are parked at sort_order >= 1000 and are inactive:
 # they are NOT comparable (they would otherwise look like the most senior rank in the force), so a person holding one
 # must be given a current rank before a reporting line can be set for them.
 def seniority(rank):

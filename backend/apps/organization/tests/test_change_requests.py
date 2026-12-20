@@ -14,9 +14,9 @@ class Base(PersonnelBase):
         self.hq2 = self.client_for(self.make_user("hqadm2", "hq_admin"))
         self.sa_user = self.make_user("sup", "super_admin")
         self.sa = self.client_for(self.sa_user)
-        self.person_a = self.person("BARI-ARMY-A", "Soldier One", service_number="S-100")
+        self.person_a = self.person("BARI-PPG-A", "Soldier One", service_number="S-100")
 
-    def body(self, person=None, to="BARI-ARMY-B", **over):
+    def body(self, person=None, to="BARI-PPG-B", **over):
         p = person or self.person_a
         data = {"kind": "transfer", "order_ref": "Order 41/2026", "issuing_officer": "Col. Example", "order_date": "2026-10-01",
                 "payload": {"personnel": str(p.pk), "org_unit": str(self.unit(to).pk), "effective_date": "2026-10-02", "reason": "Posting"}}
@@ -36,7 +36,7 @@ class ProposeTests(Base):
         self.assertEqual(r.status_code, 201, r.content)
         self.assertEqual(r.json()["status"], "pending")
         self.person_a.refresh_from_db()
-        self.assertEqual(self.person_a.org_unit.code, "BARI-ARMY-A")
+        self.assertEqual(self.person_a.org_unit.code, "BARI-PPG-A")
         self.assertTrue(AuditEvent.objects.filter(action="change_request.propose").exists())
 
     def test_order_reference_and_officer_are_required(self):
@@ -46,7 +46,7 @@ class ProposeTests(Base):
         self.assertEqual(ChangeRequest.objects.count(), 0)
 
     def test_invalid_transfers_are_refused(self):
-        self.assertEqual(self.propose(to="BARI-ARMY-A").status_code, 400)  # same unit
+        self.assertEqual(self.propose(to="BARI-PPG-A").status_code, 400)  # same unit
         bad = self.body()
         bad["payload"]["personnel"] = "not-a-uuid"
         self.assertEqual(self.hq.post(URL, bad, format="json").status_code, 400)
@@ -56,7 +56,7 @@ class ProposeTests(Base):
         from datetime import date
         from apps.personnel.models import AppointmentType, CommandAppointment
         t = AppointmentType.objects.first()
-        CommandAppointment.objects.create(personnel=self.person_a, org_unit=self.unit("BARI-ARMY-A"), appointment_type=t,
+        CommandAppointment.objects.create(personnel=self.person_a, org_unit=self.unit("BARI-PPG-A"), appointment_type=t,
                                           exclusive=False, effective_from=date.today())
         r = self.propose()
         self.assertEqual((r.status_code, self.codes(r, "personnel")), (400, ["has_open_appointment"]))
@@ -69,11 +69,11 @@ class DecisionTests(Base):
         self.assertEqual(r.status_code, 200, r.content)
         self.assertEqual(r.json()["status"], "approved")
         self.person_a.refresh_from_db()
-        self.assertEqual(self.person_a.org_unit.code, "BARI-ARMY-B")
-        hist = self.person_a.history.filter(field="org_unit", new_label="Bari-Army-B").first()  # not the creation row (its date is today)
-        self.assertEqual((hist.old_label, hist.new_label), ("Bari-Army-A", "Bari-Army-B"))
+        self.assertEqual(self.person_a.org_unit.code, "BARI-PPG-B")
+        hist = self.person_a.history.filter(field="org_unit", new_label="Bari-Guard-B").first()  # not the creation row (its date is today)
+        self.assertEqual((hist.old_label, hist.new_label), ("Bari-Guard-A", "Bari-Guard-B"))
         self.assertIn("Order 41/2026", hist.reason)
-        self.assertEqual(Personnel.objects.filter(org_unit__code="BARI-ARMY-A", pk=self.person_a.pk).count(), 0)  # counted once
+        self.assertEqual(Personnel.objects.filter(org_unit__code="BARI-PPG-A", pk=self.person_a.pk).count(), 0)  # counted once
         self.assertTrue(AuditEvent.objects.filter(action="personnel.transfer", metadata__order_ref="Order 41/2026").exists())
 
     def test_reject_needs_a_reason_and_changes_nothing(self):
@@ -82,7 +82,7 @@ class DecisionTests(Base):
         r = self.act(row, "reject", note="Order not valid")
         self.assertEqual(r.json()["status"], "rejected")
         self.person_a.refresh_from_db()
-        self.assertEqual(self.person_a.org_unit.code, "BARI-ARMY-A")
+        self.assertEqual(self.person_a.org_unit.code, "BARI-PPG-A")
 
     def test_hq_admins_cannot_approve_reject_or_review(self):
         row = self.propose().json()
@@ -96,11 +96,11 @@ class DecisionTests(Base):
         self.assertEqual(r.status_code, 201, r.content)
         self.assertEqual((r.json()["status"], r.json()["self_approved"]), ("approved", True))
         self.person_a.refresh_from_db()
-        self.assertEqual(self.person_a.org_unit.code, "BARI-ARMY-B")
+        self.assertEqual(self.person_a.org_unit.code, "BARI-PPG-B")
 
     def test_approval_rechecks_and_refuses_a_stale_request(self):
         row = self.propose().json()
-        other = self.propose(client=self.hq2, to="BARI-ARMY-B").json()  # second request for the same move
+        other = self.propose(client=self.hq2, to="BARI-PPG-B").json()  # second request for the same move
         self.assertEqual(self.act(row, "approve").status_code, 200)
         r = self.act(other, "approve")
         self.assertEqual((r.status_code, r.json()["code"]), (409, "stale_request"))
@@ -134,7 +134,7 @@ class WithdrawTests(Base):
 
 class AccessTests(Base):
     def test_roles_without_the_permission_are_refused(self):
-        for name, role, unit, branch in (("rep", "hq_reporting", "HQ", None), ("bm", "branch_admin", "BARI", "ARMY"),
+        for name, role, unit, branch in (("rep", "hq_reporting", "HQ", None), ("bm", "branch_admin", "BARI", "PPG"),
                                          ("aud", "auditor", "HQ", None)):
             c = self.client_for(self.make_user(name, role, unit=unit, branch=branch))
             self.assertEqual(c.get(URL).status_code, 403, role)
@@ -148,10 +148,10 @@ class AccessTests(Base):
 
     def test_hq_admin_still_cannot_transfer_directly(self):
         r = self.hq.post(f"/api/v1/personnel/{self.person_a.pk}/transfer/",
-                         {"org_unit": str(self.unit("BARI-ARMY-B").pk), "version": 1}, format="json")
+                         {"org_unit": str(self.unit("BARI-PPG-B").pk), "version": 1}, format="json")
         self.assertIn(r.status_code, (403, 404))
         self.person_a.refresh_from_db()
-        self.assertEqual(self.person_a.org_unit.code, "BARI-ARMY-A")
+        self.assertEqual(self.person_a.org_unit.code, "BARI-PPG-A")
 
 
 class AppointmentRequestTests(Base):
@@ -159,10 +159,10 @@ class AppointmentRequestTests(Base):
         super().setUp()
         from django.core.management import call_command
         from apps.organization.models import OrganizationalUnit as OU, UnitType
-        call_command("apply_army_structure", "--apply", stdout=open("/dev/null", "w"))
-        self.urur = OU.objects.create(code="BARI-ARMY-URUR1", name_en="Urur 1", level="unit",
-                                      parent=OU.objects.get(code="BARI-ARMY"), unit_type=UnitType.objects.get(code="URUR"))
-        self.major = self.person("BARI-ARMY-A", "Major One", rank="PPG-10")
+        call_command("apply_legacy_structure", "--apply", stdout=open("/dev/null", "w"))
+        self.urur = OU.objects.create(code="BARI-PPG-URUR1", name_en="Urur 1", level="unit",
+                                      parent=OU.objects.get(code="BARI-PPG"), unit_type=UnitType.objects.get(code="URUR"))
+        self.major = self.person("BARI-PPG-A", "Major One", rank="PPG-10")
 
     def type_id(self, code="TALIYE_URUR"):
         from apps.personnel.models import AppointmentType
@@ -190,7 +190,7 @@ class AppointmentRequestTests(Base):
         self.assertEqual((r.status_code, self.codes(r, "org_unit")), (400, ["appointment_unit_mismatch"]))
 
     def test_a_second_exclusive_holder_is_refused_at_approval(self):
-        other = self.person("BARI-ARMY-A", "Major Two", rank="PPG-10")
+        other = self.person("BARI-PPG-A", "Major Two", rank="PPG-10")
         first = self.hq.post(URL, self.add_body(), format="json").json()
         second = self.hq.post(URL, self.add_body(personnel=str(other.pk)), format="json").json()
         self.assertEqual(self.act(first, "approve").status_code, 200)
@@ -251,10 +251,10 @@ BATCH = URL + "batch/"
 class BulkTransferTests(Base):
     def setUp(self):
         super().setUp()
-        self.people = [self.person("BARI-ARMY-A", f"Bulk {i}", service_number=f"B-{i}") for i in range(3)]
+        self.people = [self.person("BARI-PPG-A", f"Bulk {i}", service_number=f"B-{i}") for i in range(3)]
 
     def bulk(self, numbers=None, client=None, **over):
-        d = {"order_ref": "Order 50/2026", "issuing_officer": "Col. Example", "order_date": "2026-10-01", "org_unit": str(self.unit("BARI-ARMY-B").pk),
+        d = {"order_ref": "Order 50/2026", "issuing_officer": "Col. Example", "order_date": "2026-10-01", "org_unit": str(self.unit("BARI-PPG-B").pk),
              "effective_date": "2026-10-05", "reason": "Reposting",
              "items": [{"service_number": n} for n in (numbers or ["B-0", "B-1", "B-2"])]}
         d.update(over)
@@ -272,7 +272,7 @@ class BulkTransferTests(Base):
         self.assertEqual(r.status_code, 201, r.content)
         self.assertEqual((r.json()["count"], {x["status"] for x in r.json()["results"]}), (3, {"pending"}))
         self.assertEqual(len({x["batch"] for x in r.json()["results"]}), 1)
-        self.assertEqual({self.unit_of(p) for p in self.people}, {"BARI-ARMY-A"})
+        self.assertEqual({self.unit_of(p) for p in self.people}, {"BARI-PPG-A"})
 
     def test_any_bad_row_creates_nothing_and_every_problem_is_reported(self):
         r = self.bulk(["B-0", "NOPE-1", "B-0", "B-2"])
@@ -297,24 +297,24 @@ class BulkTransferTests(Base):
         r = self.decide(batch, "approve")
         self.assertEqual(r.status_code, 200, r.content)
         self.assertEqual({x["status"] for x in r.json()["results"]}, {"approved"})
-        self.assertEqual({self.unit_of(p) for p in self.people}, {"BARI-ARMY-B"})
+        self.assertEqual({self.unit_of(p) for p in self.people}, {"BARI-PPG-B"})
         self.assertTrue(AuditEvent.objects.filter(action="change_request.batch_approve").exists())
 
     def test_if_one_cannot_be_applied_nothing_in_the_batch_is_applied(self):
         from datetime import date
         from apps.personnel.models import AppointmentType, CommandAppointment
         batch = self.bulk().json()["results"][0]["batch"]
-        CommandAppointment.objects.create(personnel=self.people[2], org_unit=self.unit("BARI-ARMY-A"), appointment_type=AppointmentType.objects.first(),
+        CommandAppointment.objects.create(personnel=self.people[2], org_unit=self.unit("BARI-PPG-A"), appointment_type=AppointmentType.objects.first(),
                                           exclusive=False, effective_from=date.today())
         r = self.decide(batch, "approve")
         self.assertEqual((r.status_code, r.json()["code"]), (409, "batch_item_failed"))
-        self.assertEqual({self.unit_of(p) for p in self.people}, {"BARI-ARMY-A"})
+        self.assertEqual({self.unit_of(p) for p in self.people}, {"BARI-PPG-A"})
         self.assertEqual(set(ChangeRequest.objects.values_list("status", flat=True)), {"pending"})
 
     def test_the_count_guards_against_a_batch_that_changed(self):
         batch = self.bulk().json()["results"][0]["batch"]
         self.assertEqual(self.decide(batch, "approve", count=2).status_code, 409)
-        self.assertEqual({self.unit_of(p) for p in self.people}, {"BARI-ARMY-A"})
+        self.assertEqual({self.unit_of(p) for p in self.people}, {"BARI-PPG-A"})
 
     def test_hq_admins_cannot_decide_a_batch(self):
         batch = self.bulk().json()["results"][0]["batch"]
@@ -333,7 +333,7 @@ class BulkTransferTests(Base):
         self.assertEqual(self.decide(batch, "reject", note="").status_code, 400)
         r = self.decide(batch, "reject", note="Order not valid")
         self.assertEqual({x["status"] for x in r.json()["results"]}, {"rejected"})
-        self.assertEqual({self.unit_of(p) for p in self.people}, {"BARI-ARMY-A"})
+        self.assertEqual({self.unit_of(p) for p in self.people}, {"BARI-PPG-A"})
 
     def test_proposer_withdraws_the_batch_until_review_starts(self):
         batch = self.bulk().json()["results"][0]["batch"]
@@ -348,11 +348,11 @@ class BulkTransferTests(Base):
         r = self.bulk(client=self.sa)
         self.assertEqual(r.status_code, 201, r.content)
         self.assertEqual({(x["status"], x["self_approved"]) for x in r.json()["results"]}, {("approved", True)})
-        self.assertEqual({self.unit_of(p) for p in self.people}, {"BARI-ARMY-B"})
+        self.assertEqual({self.unit_of(p) for p in self.people}, {"BARI-PPG-B"})
 
     def test_destinations_can_differ_per_row(self):
-        items = [{"service_number": "B-0", "org_unit": str(self.unit("BARI-ARMY-B").pk)}, {"service_number": "B-1"}]
-        r = self.bulk(items=items, org_unit=str(self.unit("BARI-ARMY-A").pk))  # B-1's default destination is its own unit
+        items = [{"service_number": "B-0", "org_unit": str(self.unit("BARI-PPG-B").pk)}, {"service_number": "B-1"}]
+        r = self.bulk(items=items, org_unit=str(self.unit("BARI-PPG-A").pk))  # B-1's default destination is its own unit
         self.assertEqual(r.status_code, 400)
         self.assertEqual(r.json()["rows"][0]["row"], 2)
 

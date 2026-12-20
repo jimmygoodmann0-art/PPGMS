@@ -12,8 +12,8 @@ from apps.ranks.models import Rank
 class RenameSampleDataTests(BaseApiTest):
     def setUp(self):
         super().setUp()
-        parent = OU.objects.get(code="BARI-ARMY")
-        self.unit = OU.objects.create(code="BARI-ARMY-DEMO-A", name_en="Synthetic Unit A", name_so="Cutubka Tijaabada A",
+        parent = OU.objects.get(code="BARI-PPG")
+        self.unit = OU.objects.create(code="BARI-PPG-DEMO-A", name_en="Synthetic Unit A", name_so="Cutubka Tijaabada A",
                                       level=OU.Level.UNIT, parent=parent)
         self.person = Personnel.objects.create(full_name="Demo Person 01", service_number="DEMO-0001", org_unit=self.unit,
                                                branch=parent.branch, rank=Rank.objects.get(code="PPG-03"), status="active")
@@ -24,14 +24,14 @@ class RenameSampleDataTests(BaseApiTest):
 
     def test_dry_run_changes_nothing(self):
         call_command("rename_sample_data")
-        self.assertTrue(OU.objects.filter(code="BARI-ARMY-DEMO-A").exists())
+        self.assertTrue(OU.objects.filter(code="BARI-PPG-DEMO-A").exists())
         self.assertTrue(Personnel.objects.filter(service_number="DEMO-0001").exists())
 
     def test_apply_renames_and_is_idempotent(self):
         for _ in range(2):
             call_command("rename_sample_data", "--apply")
-        self.assertTrue(OU.objects.filter(code="BARI-ARMY-SAMPLE-A").exists())
-        self.assertFalse(OU.objects.filter(code="BARI-ARMY-DEMO-A").exists())
+        self.assertTrue(OU.objects.filter(code="BARI-PPG-SAMPLE-A").exists())
+        self.assertFalse(OU.objects.filter(code="BARI-PPG-DEMO-A").exists())
         p = Personnel.objects.get(pk=self.person.pk)
         self.assertEqual((p.service_number, p.full_name), ("SAMPLE-0001", "Sample Person 01"))
         a = Asset.objects.get(pk=self.asset.pk)

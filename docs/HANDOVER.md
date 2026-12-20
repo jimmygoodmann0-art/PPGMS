@@ -1,25 +1,25 @@
-# ARMY HQ - handover and deployment notes (demo deployment)
+# PPG HQ - handover and deployment notes (demo deployment)
 
 Keep this file free of passwords, keys and connection strings. Values live only in Render, Neon, GitHub and your password manager.
 
 ## 1. What this is
-- Django (API) + React (web app) in one Docker image, served from a single Render web service named `armyhq-demo` (Singapore).
+- Django (API) + React (web app) in one Docker image, served from a single Render web service named `ppgms` (Singapore).
 - Database: PostgreSQL on Neon (free tier, Singapore). It does not expire. The old Render free database expired after 30 days and was lost.
 - Source: this repository. Deploys are triggered from Render ("Manual Deploy" or on push).
 
-## 2. Environment variables on the `armyhq-demo` service
+## 2. Environment variables on the `ppgms` service
 Names only. Set them in Render, Environment.
 
 | Purpose | Variables |
 |---|---|
 | Database (Neon, direct host, no `-pooler`) | `POSTGRES_HOST`, `POSTGRES_PORT` (5432), `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_SSLMODE` (`require`) |
 | Core secrets | `DJANGO_SECRET_KEY`, `FIELD_ENCRYPTION_KEY`, `FIELD_HMAC_KEY` (if used) |
-| First boot users (sample mode) | `ARMYHQ_SAMPLE_MODE` (1), `ARMYHQ_SAMPLE_PASSWORD` (12+ chars, not a database password) |
+| First boot users (sample mode) | `PPGMS_SAMPLE_MODE` (1), `PPGMS_SAMPLE_PASSWORD` (12+ chars, not a database password) |
 | Behind Render and Cloudflare | `TRUST_PROXY_HEADERS` (1), `NUM_PROXIES` (3 on Render today; re-check if the proxy chain changes) |
-| Public address and email links | `ARMYHQ_SITE_URL` (https://armyhq-demo.onrender.com), `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS` as needed |
+| Public address and email links | `PPGMS_SITE_URL` (https://ppgms.onrender.com), `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS` as needed |
 | Email sending | `APPS_SCRIPT_URL`, `APPS_SCRIPT_TOKEN`, `DEFAULT_FROM_EMAIL` |
 | Email features switched on | `EMAIL_VERIFICATION_ENABLED` (1), `PASSWORD_FORGOT_ENABLED` (1) |
-| Alerts | `ARMYHQ_ALERT_EMAILS` (optional extra recipients) |
+| Alerts | `PPGMS_ALERT_EMAILS` (optional extra recipients) |
 | Temporary debugging only | `DEBUG_CLIENT_IP` (leave unset; it logs client addresses) |
 
 Never keep `BREVO_API_KEY` set unless Brevo is working: the Apps Script sender is chosen first, then Gmail API, then Brevo, then SMTP.
@@ -39,7 +39,7 @@ Never keep `BREVO_API_KEY` set unless Brevo is working: the Apps Script sender i
 - PostgreSQL version: if the backup fails with a server version mismatch, change `PG_VERSION` in `.github/workflows/backup.yml` to the version the database runs (the dump client and the scratch restore database both use it).
 
 ## 5. Accounts and first boot
-- A fresh database is empty. With `ARMYHQ_SAMPLE_MODE=1` the first boot creates `superadmin`, `hqadmin` and synthetic data using `ARMYHQ_SAMPLE_PASSWORD`.
+- A fresh database is empty. With `PPGMS_SAMPLE_MODE=1` the first boot creates `superadmin`, `hqadmin` and synthetic data using `PPGMS_SAMPLE_PASSWORD`.
 - Privileged accounts must set up an authenticator app at first sign-in.
 - Five failed sign-ins lock an account for 15 minutes. An administrator re-enabling the account clears the lock. When copying a temporary password, check there are no extra spaces.
 - Vehicle categories are switched off with the **Remove** button, never deleted.

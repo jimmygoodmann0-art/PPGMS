@@ -24,7 +24,7 @@ from apps.personnel.services import NOT_SERVING
 
 from .models import IssuedDocument
 
-log = logging.getLogger("armyhq.issuance")
+log = logging.getLogger("ppgms.issuance")
 ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O/1/I, easy to read out over a radio
 CODE_LEN = 12
 

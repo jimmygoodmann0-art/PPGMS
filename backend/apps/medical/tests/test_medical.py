@@ -14,12 +14,12 @@ SECRET = "Fractured left tibia, surgery planned"
 class MedicalBase(PersonnelBase):
     def setUp(self):
         super().setUp()
-        self.unit_a = self.unit("BARI-ARMY-A")
-        self.doc = self.client_for(self.make_user("med.officer", "medical_officer", unit="BARI-ARMY-A"))
-        self.cmdr = self.client_for(self.make_user("med.cmdr", "unit_commander", unit="BARI-ARMY-A"))
-        self.other = self.client_for(self.make_user("med.other", "unit_commander", unit="BARI-ARMY-B"))
-        self.p1 = self.person("BARI-ARMY-A", "Soldier One")
-        self.p2 = self.person("BARI-ARMY-A", "Soldier Two")
+        self.unit_a = self.unit("BARI-PPG-A")
+        self.doc = self.client_for(self.make_user("med.officer", "medical_officer", unit="BARI-PPG-A"))
+        self.cmdr = self.client_for(self.make_user("med.cmdr", "unit_commander", unit="BARI-PPG-A"))
+        self.other = self.client_for(self.make_user("med.other", "unit_commander", unit="BARI-PPG-B"))
+        self.p1 = self.person("BARI-PPG-A", "Soldier One")
+        self.p2 = self.person("BARI-PPG-A", "Soldier Two")
 
     def add(self, p=None, c=None, **kw):
         body = {"personnel": str((p or self.p1).pk), "fitness_status": "limited", "restriction": "No night duty", "details": SECRET}
@@ -53,7 +53,7 @@ class RecordTests(MedicalBase):
         self.assertEqual(self.codes(self.add(p=self.p1, personnel="nope"), "personnel"), ["person_unknown"])
 
     def test_a_person_out_of_scope_reads_as_unknown(self):
-        far = self.person("BARI-ARMY-B", "Elsewhere")
+        far = self.person("BARI-PPG-B", "Elsewhere")
         self.assertEqual(self.codes(self.add(p=far), "personnel"), ["person_unknown"])
 
     def test_entries_are_append_only_and_corrections_form_a_chain(self):
@@ -102,7 +102,7 @@ class VisibilityTests(MedicalBase):
         self.assertEqual(self.codes(r, "personnel"), ["person_unknown"])
 
     def test_a_member_sees_nothing(self):
-        m = self.client_for(self.make_user("med.member", "member", unit="BARI-ARMY-A"))
+        m = self.client_for(self.make_user("med.member", "member", unit="BARI-PPG-A"))
         self.assertEqual(m.get(F, {"org_unit": str(self.unit_a.pk)}).status_code, 403)
         self.assertEqual(m.get(F + "history/", {"personnel": str(self.p1.pk)}).status_code, 403)
 
@@ -121,7 +121,7 @@ class OverviewTests(MedicalBase):
         self.add(p=self.p2, fitness_status="limited", corrects=first)  # the correction is current now
         d = self.table()
         self.assertEqual({k: d["counts"][k] for k in ("unfit", "limited", "fit", "unassessed")}, {"unfit": 1, "limited": 1, "fit": 0, "unassessed": 0})
-        self.person("BARI-ARMY-A", "Never Assessed")
+        self.person("BARI-PPG-A", "Never Assessed")
         self.assertEqual(self.table()["counts"]["unassessed"], 1)
         self.assertEqual([r["personnel"]["full_name"] for r in self.table(state="unassessed")["results"]], ["Never Assessed"])
 
@@ -189,7 +189,7 @@ class PersonTimelineTests(MedicalBase):
 
     def test_a_reader_without_fitness_rights_gets_no_fitness_items(self):
         self.add()
-        reader = self.client_for(self.make_user("tl.reader", "reporting_officer", unit="BARI-ARMY-A"))
+        reader = self.client_for(self.make_user("tl.reader", "reporting_officer", unit="BARI-PPG-A"))
         t = self.timeline(reader)
         self.assertFalse(t["sources"]["fitness"])
         self.assertEqual([i for i in t["results"] if i["kind"] == "fitness"], [])

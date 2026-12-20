@@ -46,7 +46,7 @@ if render_hostname and render_hostname not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append(render_hostname)
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 # Public address of the app, used for links in emails (password reset). Falls back to the Render hostname.
-SITE_URL = os.environ.get("ARMYHQ_SITE_URL", f"https://{render_hostname}" if render_hostname else "").rstrip("/")
+SITE_URL = os.environ.get("PPGMS_SITE_URL", f"https://{render_hostname}" if render_hostname else "").rstrip("/")
 TRUST_PROXY_HEADERS = env_bool("TRUST_PROXY_HEADERS", False)
 DEBUG_CLIENT_IP = env_bool("DEBUG_CLIENT_IP", False)  # temporary: log proxy headers to find the real client address
 if TRUST_PROXY_HEADERS:
@@ -126,8 +126,8 @@ else:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
-            "NAME": os.environ.get("POSTGRES_DB", "armyhq"),
-            "USER": os.environ.get("POSTGRES_USER", "armyhq_app"),
+            "NAME": os.environ.get("POSTGRES_DB", "ppgms"),
+            "USER": os.environ.get("POSTGRES_USER", "ppgms_app"),
             "PASSWORD": os.environ.get("POSTGRES_PASSWORD", ""),
             "HOST": os.environ.get("POSTGRES_HOST", "localhost"),
             "PORT": os.environ.get("POSTGRES_PORT", "5432"),
@@ -166,8 +166,8 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 10_000_000
 FILE_UPLOAD_MAX_MEMORY_SIZE = 2_621_440
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 200
 if not DEBUG:  # __Host- cookies: Secure, Path=/, no Domain, so subdomains cannot overwrite them
-    SESSION_COOKIE_NAME = "__Host-armyhq-session"
-    CSRF_COOKIE_NAME = "__Host-armyhq-csrf"
+    SESSION_COOKIE_NAME = "__Host-ppgms-session"
+    CSRF_COOKIE_NAME = "__Host-ppgms-csrf"
 SESSION_SAVE_EVERY_REQUEST = True  # sliding idle timeout
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
@@ -229,7 +229,7 @@ ENABLE_API_DOCS = env_bool("ENABLE_API_DOCS", DEBUG)
 MAP_TILES_FILE = os.environ.get("MAP_TILES_FILE", "").strip()
 
 # ---- Sign-in security and system health ------------------------------------------------------------------------------------------------
-SAMPLE_DATA_ON = env_bool("ARMYHQ_SAMPLE_MODE", False)  # shown by the health check: sample data must be off in production
+SAMPLE_DATA_ON = env_bool("PPGMS_SAMPLE_MODE", False)  # shown by the health check: sample data must be off in production
 BACKUP_HEARTBEAT_TOKEN = os.environ.get("BACKUP_HEARTBEAT_TOKEN", "")  # the nightly backup job reports in with this
 SESSION_IDLE_WARNING_SECONDS = int(os.environ.get("SESSION_IDLE_WARNING_SECONDS", "120"))  # the screen warns this long before idle sign-out
 # Passkeys (WebAuthn). Leave both empty to use the address the browser is on (right for Render). Set them if the app is reachable
@@ -268,21 +268,21 @@ PERSONNEL_EXPORT_ENABLED = env_bool("PERSONNEL_EXPORT_ENABLED", False)
 
 # Emergency override of the different-person payroll rules, super admin only, written reason required, always audited (see apps/payroll/breakglass.py).
 # Off by default outside development: it is an override of separation of duties, so a deployment must opt in on purpose.
-BREAK_GLASS_ENABLED = env_bool("ARMYHQ_BREAK_GLASS", True)
+BREAK_GLASS_ENABLED = env_bool("PPGMS_BREAK_GLASS", True)
 
 # Fresh-MFA ("step-up") rule: credential resets, role assignment, personnel export and break-glass need an authenticator code entered
 # within this many seconds (apps/accounts/stepup.py). On by default outside development.
-STEP_UP_MFA_REQUIRED = env_bool("ARMYHQ_STEP_UP_MFA", not DEBUG)
-STEP_UP_MFA_SECONDS = int(os.environ.get("ARMYHQ_STEP_UP_SECONDS", "600"))
+STEP_UP_MFA_REQUIRED = env_bool("PPGMS_STEP_UP_MFA", not DEBUG)
+STEP_UP_MFA_SECONDS = int(os.environ.get("PPGMS_STEP_UP_SECONDS", "600"))
 
 # Security alert emails (apps/accounts/alerts.py): break-glass use, credential resets, privileged sign-ins from a new address, lockouts.
 # Sent to these addresses and to every verified super administrator email.
-SECURITY_ALERT_EMAILS = [a.strip() for a in os.environ.get("ARMYHQ_ALERT_EMAILS", "").split(",") if a.strip()]
-SECURITY_ALERTS_ASYNC = env_bool("ARMYHQ_ALERTS_ASYNC", not DEBUG)
+SECURITY_ALERT_EMAILS = [a.strip() for a in os.environ.get("PPGMS_ALERT_EMAILS", "").split(",") if a.strip()]
+SECURITY_ALERTS_ASYNC = env_bool("PPGMS_ALERTS_ASYNC", not DEBUG)
 
 # Reset/recovery/notice emails are handed to a background worker so the reply never waits on the mail provider (and a slow reply cannot
 # reveal that an account exists). Inline in development and tests.
-EMAIL_SEND_ASYNC = env_bool("ARMYHQ_EMAIL_ASYNC", not DEBUG)
+EMAIL_SEND_ASYNC = env_bool("PPGMS_EMAIL_ASYNC", not DEBUG)
 
 # Summary exports stay off until approved, like personnel exports.
 REPORT_EXPORT_ENABLED = env_bool("REPORT_EXPORT_ENABLED", False)
@@ -342,7 +342,7 @@ EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 EMAIL_TIMEOUT = 10
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "no-reply@armyhq.invalid")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "no-reply@ppgms.invalid")
 INTEGRATION_MAX_DAYS = int(os.environ.get("INTEGRATION_MAX_DAYS", "365"))  # longest allowed credential lifetime
 # Aggregate cells smaller than this are withheld from integration responses (small-number disclosure control).
 INTEGRATION_MIN_CELL = int(os.environ.get("INTEGRATION_MIN_CELL", "5"))

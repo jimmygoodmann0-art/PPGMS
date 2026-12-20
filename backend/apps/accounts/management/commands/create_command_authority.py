@@ -3,7 +3,7 @@ Puntland Defense Forces). Access is by role, not by rank. Read-only, HQ-wide, al
 
   python manage.py create_command_authority --username president --full-name "Name"
 
-The password is prompted (or ARMYHQ_ADMIN_PASSWORD); the first login forces a password change and MFA enrolment.
+The password is prompted (or PPGMS_ADMIN_PASSWORD); the first login forces a password change and MFA enrolment.
 Run once per person: do not share one account between the two appointments.
 """
 import getpass
@@ -34,7 +34,7 @@ class Command(BaseCommand):
         username = opts["username"].lower()
         if User.objects.filter(username=username).exists():
             raise CommandError("That username already exists.")
-        password = os.environ.get("ARMYHQ_ADMIN_PASSWORD") or getpass.getpass("Password: ")
+        password = os.environ.get("PPGMS_ADMIN_PASSWORD") or getpass.getpass("Password: ")
         try:
             check_password_strength(password)
         except Exception as exc:

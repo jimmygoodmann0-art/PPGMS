@@ -14,9 +14,9 @@ P = "/api/v1/promotion/"
 class PromotionBase(PersonnelBase):
     def setUp(self):
         super().setUp()
-        self.unit_a = self.unit("BARI-ARMY-A")
-        self.cmdr = self.client_for(self.make_user("promo.cmdr", "unit_commander", unit="BARI-ARMY-A"))
-        self.other = self.client_for(self.make_user("promo.other", "unit_commander", unit="BARI-ARMY-B"))
+        self.unit_a = self.unit("BARI-PPG-A")
+        self.cmdr = self.client_for(self.make_user("promo.cmdr", "unit_commander", unit="BARI-PPG-A"))
+        self.other = self.client_for(self.make_user("promo.other", "unit_commander", unit="BARI-PPG-B"))
         self.sa = self.client_for(self.make_user("promo.sa", "super_admin"))
         self.base_rank = self.rank("PPG-02")  # its next rank, PPG-03, is approved (PPG-04 is a draft in the fixture)
 
@@ -120,7 +120,7 @@ class EligibilityTests(PromotionBase):
         self.assertTrue(AuditEvent.objects.filter(action="promotion.read").exists())
 
     def test_a_member_cannot_see_eligibility(self):
-        m = self.client_for(self.make_user("promo.member", "member", unit="BARI-ARMY-A"))
+        m = self.client_for(self.make_user("promo.member", "member", unit="BARI-PPG-A"))
         self.assertEqual(m.get(P + "eligibility/", {"org_unit": str(self.unit_a.pk)}).status_code, 403)
 
 
@@ -130,7 +130,7 @@ class SuperAdministratorTests(PromotionBase):
         self.served("Long Served", 40)
         d = self.table(c=self.sa)
         self.assertEqual(d["counts"]["eligible"], 1)
-        far = self.client_for(self.make_user("promo.far", "unit_commander", unit="NUGAAL-ARMY-A"))
+        far = self.client_for(self.make_user("promo.far", "unit_commander", unit="NUGAAL-PPG-A"))
         self.assertEqual(far.get(P + "eligibility/", {"org_unit": str(self.unit_a.pk)}).status_code, 400)  # others stay in their scope
 
 
@@ -144,7 +144,7 @@ class NextRankTests(PromotionBase):
 
 
 class ProposalTests(PromotionBase):
-    """Eligible people become rank-change requests in the normal approval queue, with the Army order that authorizes them."""
+    """Eligible people become rank-change requests in the normal approval queue, with the Guard order that authorizes them."""
 
     ORDER = {"order_ref": "PO-2026/14", "issuing_officer": "Commissioner", "order_date": "2026-11-01"}
 

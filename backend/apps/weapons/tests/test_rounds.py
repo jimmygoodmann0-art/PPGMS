@@ -118,15 +118,15 @@ class HoldingsReportTests(RoundsBase):
 
     def test_a_unit_commander_can_read_the_report_but_not_issue_rounds(self):
         self.give(10)
-        cmdr = self.client_for(self.make_user("cmdr", "unit_commander", unit="BARI-ARMY-A"))
+        cmdr = self.client_for(self.make_user("cmdr", "unit_commander", unit="BARI-PPG-A"))
         self.assertEqual(cmdr.get(f"{W}holdings/").json()["totals"]["rounds"], 10)
         self.assertEqual(self.rounds("issue", 5, c=cmdr, reference="V9").status_code, 403)
 
     def test_report_is_limited_to_the_users_scope(self):
         self.give(10)
-        far = self.client_for(self.make_user("far", "weapons_custodian", unit="NUGAAL-ARMY-A"))
+        far = self.client_for(self.make_user("far", "weapons_custodian", unit="NUGAAL-PPG-A"))
         self.assertEqual(far.get(f"{W}holdings/").json()["totals"], {"soldiers": 0, "weapons": 0, "rounds": 0})
-        member = self.client_for(self.make_user("mem", "member", unit="BARI-ARMY"))
+        member = self.client_for(self.make_user("mem", "member", unit="BARI-PPG"))
         self.assertEqual(member.get(f"{W}holdings/").status_code, 403)
 
 
@@ -202,11 +202,11 @@ class LedgerConsistencyTests(RoundsBase):
 
     def test_disposition_and_history_follow_the_reporting_permissions(self):
         self.give(90)
-        cmdr = self.client_for(self.make_user("cmdr", "unit_commander", unit="BARI-ARMY-A"))
+        cmdr = self.client_for(self.make_user("cmdr", "unit_commander", unit="BARI-PPG-A"))
         self.assertEqual(self.disposition(c=cmdr).status_code, 200)
-        far = self.client_for(self.make_user("far", "weapons_custodian", unit="NUGAAL-ARMY-A"))
+        far = self.client_for(self.make_user("far", "weapons_custodian", unit="NUGAAL-PPG-A"))
         self.assertEqual(self.disposition(c=far).status_code, 400)
-        member = self.client_for(self.make_user("mem", "member", unit="BARI-ARMY"))
+        member = self.client_for(self.make_user("mem", "member", unit="BARI-PPG"))
         self.assertEqual(self.disposition(c=member).status_code, 403)
         self.assertEqual(member.get(f"{W}rounds_history/", {"personnel": str(self.s1.pk)}).status_code, 403)
         self.assertEqual(far.get(f"{W}rounds_history/", {"personnel": str(self.s1.pk)}).status_code, 400)

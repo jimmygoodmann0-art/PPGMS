@@ -21,13 +21,13 @@ class AttendanceBase(PersonnelBase):
     def setUp(self):
         super().setUp()
         self.today = date.today()
-        self.unit_a = self.unit("BARI-ARMY-A")
-        self.cmdr_user = self.make_user("taliye.urur", "unit_commander", unit="BARI-ARMY-A")
+        self.unit_a = self.unit("BARI-PPG-A")
+        self.cmdr_user = self.make_user("taliye.urur", "unit_commander", unit="BARI-PPG-A")
         self.cmdr = self.client_for(self.cmdr_user)
-        self.p1 = self.person("BARI-ARMY-A", "Soldier One", rank="PPG-03")
-        self.p2 = self.person("BARI-ARMY-A", "Soldier Two", rank="PPG-03")
-        self.p3 = self.person("BARI-ARMY-A", "Soldier Three", rank="PPG-03")
-        self.other = self.person("BARI-ARMY-B", "Other Unit Soldier", rank="PPG-03")
+        self.p1 = self.person("BARI-PPG-A", "Soldier One", rank="PPG-03")
+        self.p2 = self.person("BARI-PPG-A", "Soldier Two", rank="PPG-03")
+        self.p3 = self.person("BARI-PPG-A", "Soldier Three", rank="PPG-03")
+        self.other = self.person("BARI-PPG-B", "Other Unit Soldier", rank="PPG-03")
 
     def entry(self, p, status="present", **kw):
         return {"personnel": str(p.pk), "status": status, **kw}
@@ -96,10 +96,10 @@ class RecordingTests(AttendanceBase):
     def test_serving_people_only_and_scope_enforced(self):
         Personnel.objects.filter(pk=self.p3.pk).update(status="died")
         self.assertEqual(self.record([self.entry(self.p3)]).json()["rows"][0]["code"], "person_not_serving")
-        self.assertEqual(self.codes(self.record([self.entry(self.other)], unit=self.unit("BARI-ARMY-B")), "org_unit"), ["out_of_scope"])
+        self.assertEqual(self.codes(self.record([self.entry(self.other)], unit=self.unit("BARI-PPG-B")), "org_unit"), ["out_of_scope"])
 
     def test_only_authorized_users_can_record_or_view(self):
-        for user in (self.make_user("mem", "member", unit="BARI-ARMY"), self.make_user("uadm", "unit_admin", unit="BARI-ARMY-A")):
+        for user in (self.make_user("mem", "member", unit="BARI-PPG"), self.make_user("uadm", "unit_admin", unit="BARI-PPG-A")):
             c = self.client_for(user)
             self.assertEqual(self.record([self.entry(self.p1)], c=c).status_code, 403, user.username)
             self.assertEqual(c.get(A + "roll/", {"org_unit": str(self.unit_a.pk)}).status_code, 403, user.username)
@@ -155,7 +155,7 @@ class AmendmentTests(AttendanceBase):
         self.assertEqual(self.amend(status="present").status_code, 404)
 
     def test_out_of_scope_officer_cannot_amend(self):
-        far = self.client_for(self.make_user("far", "unit_commander", unit="BARI-ARMY-B"))
+        far = self.client_for(self.make_user("far", "unit_commander", unit="BARI-PPG-B"))
         self.assertEqual(far.post(A + "amend/", {"record": str(self.rec.pk), "status": "on_leave", "amend_reason": "x"}, format="json").status_code, 404)
 
 
@@ -203,14 +203,14 @@ class SituationReportTests(AttendanceBase):
         self.assertEqual(self.preview()["ammo_remaining"], 500)
 
     def test_a_subordinate_unit_rolls_up_into_its_commander(self):
-        guuto = self.make_user("taliye.guuto", "unit_commander", unit="BARI-ARMY-A")
+        guuto = self.make_user("taliye.guuto", "unit_commander", unit="BARI-PPG-A")
         self.record([self.entry(self.p1)])
         r = self.client_for(guuto).get(A + "situation-preview/", {"org_unit": str(self.unit_a.pk),
                                        "from": self.today.isoformat(), "to": self.today.isoformat()})
         self.assertEqual(r.json()["figures"]["attendance_present"], 1)
 
     def test_preview_is_scoped(self):
-        r = self.cmdr.get(A + "situation-preview/", {"org_unit": str(self.unit("BARI-ARMY-B").pk),
+        r = self.cmdr.get(A + "situation-preview/", {"org_unit": str(self.unit("BARI-PPG-B").pk),
                           "from": self.today.isoformat(), "to": self.today.isoformat()})
         self.assertEqual(self.codes(r, "org_unit"), ["out_of_scope"])
 
@@ -287,7 +287,7 @@ class PeriodicReportTests(AttendanceBase):
     def test_weapon_accountability_changes_appear_in_the_report(self):
         InventoryCategory.objects.filter(code="weapons").update(approval_status="approved")
         cat = InventoryCategory.objects.get(code="weapons")
-        armourer = self.client_for(self.make_user("armourer", "weapons_custodian", unit="BARI-ARMY-A"))
+        armourer = self.client_for(self.make_user("armourer", "weapons_custodian", unit="BARI-PPG-A"))
         ids = []
         for serial in ("AK-1", "AK-2", "AK-3"):
             r = armourer.post("/api/v1/weapons/", {"category": str(cat.pk), "org_unit": str(self.unit_a.pk), "serial": serial, "weapon_type": "Rifle"}, format="json")
@@ -318,15 +318,15 @@ class PeriodicReportTests(AttendanceBase):
         self.assertEqual((f["recon_completed"], f["recon_variance_lines"], f["recon_open_discrepancies"]), (1, 1, 1))
 
     def test_a_commander_without_weapons_authority_cannot_make_the_report(self):
-        far = self.client_for(self.make_user("o", "unit_admin", unit="BARI-ARMY-A"))
+        far = self.client_for(self.make_user("o", "unit_admin", unit="BARI-PPG-A"))
         self.assertEqual(far.get(A + "situation-preview/", {"org_unit": str(self.unit_a.pk), "from": self.today.isoformat(), "to": self.today.isoformat()}).status_code, 403)
 
 
 class RegionalVisibilityTests(AttendanceBase):
     def setUp(self):
         super().setUp()
-        self.regional = self.client_for(self.make_user("taliye.qaybeed", "regional_commander", unit="BARI-ARMY"))
-        self.other_region = self.client_for(self.make_user("nugaal.qaybeed", "regional_commander", unit="NUGAAL-ARMY"))
+        self.regional = self.client_for(self.make_user("taliye.qaybeed", "regional_commander", unit="BARI-PPG"))
+        self.other_region = self.client_for(self.make_user("nugaal.qaybeed", "regional_commander", unit="NUGAAL-PPG"))
         self.record([self.entry(self.p1)])
 
     def ids(self, c):
@@ -371,7 +371,7 @@ class RegionalVisibilityTests(AttendanceBase):
     def test_a_regional_commander_reads_personnel_and_attendance_of_the_region_but_not_other_regions(self):
         r = self.regional.get(A + "roll/", {"org_unit": str(self.unit_a.pk)})
         self.assertEqual(r.status_code, 200)
-        far = self.regional.get(A + "roll/", {"org_unit": str(self.unit("NUGAAL-ARMY-A").pk)})
+        far = self.regional.get(A + "roll/", {"org_unit": str(self.unit("NUGAAL-PPG-A").pk)})
         self.assertEqual(self.codes(far, "org_unit"), ["out_of_scope"])
         self.assertEqual(self.regional.post(A + "record/", {"org_unit": str(self.unit_a.pk), "date": self.today.isoformat(),
                                                            "entries": [self.entry(self.p2)]}, format="json").status_code, 403)

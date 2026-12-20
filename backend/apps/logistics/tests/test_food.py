@@ -20,8 +20,8 @@ class FoodBase(BaseApiTest):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        for code in ("BARI-ARMY-A", "BARI-ARMY-B"):
-            OU.objects.create(code=code, name_en=code, level="unit", parent=OU.objects.get(code="BARI-ARMY"))
+        for code in ("BARI-PPG-A", "BARI-PPG-B"):
+            OU.objects.create(code=code, name_en=code, level="unit", parent=OU.objects.get(code="BARI-PPG"))
         InventoryCategory.objects.all().update(approval_status="approved")
 
     def setUp(self):
@@ -29,7 +29,7 @@ class FoodBase(BaseApiTest):
         self.hq = self.client_for(self.make_user("hqfood", "hq_admin"))
         self.sa = self.client_for(self.make_user("safood", "super_admin"))
         self.cat = InventoryCategory.objects.get(code="food_rations")
-        self.a, self.b = OU.objects.get(code="BARI-ARMY-A"), OU.objects.get(code="BARI-ARMY-B")
+        self.a, self.b = OU.objects.get(code="BARI-PPG-A"), OU.objects.get(code="BARI-PPG-B")
         self.supplier = self.hq.post(S, {"name": "Test Supplier"}, format="json").json()
 
     def receive(self, qty=100, expires=60, note="DN-1", client=None, **over):

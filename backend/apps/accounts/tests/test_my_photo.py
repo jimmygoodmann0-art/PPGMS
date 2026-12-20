@@ -24,8 +24,8 @@ def _upload():
 class MyPhotoTests(PersonnelBase):
     def setUp(self):
         super().setUp()
-        self.user = self.make_user("avatar.user", "member", unit="BARI-ARMY-A")
-        self.person_row = self.person("BARI-ARMY-A", "Avatar Person")
+        self.user = self.make_user("avatar.user", "member", unit="BARI-PPG-A")
+        self.person_row = self.person("BARI-PPG-A", "Avatar Person")
         self.client = self.client_for(self.user)
 
     def link(self):
@@ -52,7 +52,7 @@ class MyPhotoTests(PersonnelBase):
         self.assertEqual(img.size, profile_svc.AVATAR_SIZE)
 
     def test_a_user_only_ever_gets_their_own_photo(self):
-        other = self.person("BARI-ARMY-A", "Someone Else")
+        other = self.person("BARI-PPG-A", "Someone Else")
         profile_svc.save_photo(other, profile_svc.process_photo(_upload()))
         self.link()  # linked to a person WITHOUT a photo; the other person's photo must not leak
         self.assertEqual(self.client.get(PHOTO).status_code, 404)

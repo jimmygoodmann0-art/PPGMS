@@ -1,4 +1,4 @@
-"""Official Puntland Army rank catalogue (Addendum to 1.3, version 1.3.1).
+"""Official Puntland Guard rank catalogue (Addendum to 1.3, version 1.3.1).
 
 The first 16 names and their order were supplied by the institution and are stored exactly as supplied. They are stored
 in the database (table `ranks`), so authorised administrators can edit them without touching code; this module is only
@@ -7,14 +7,14 @@ institution supplies verified wording. The bracketed "(General)" and "(Marshall)
 """
 import re
 
-OFFICIAL_ARMY_RANKS = [
+OFFICIAL_PPG_RANKS = [
     "Dable", "Alifle", "2 Alifle", "Saddex Alifle", "Isbatoore", "Laba Xarigle", "Saddex Xarigle", "Xidigle",
     "Laba Xidigle", "Captain", "Gaashanle", "Gaashanle dhexe", "Gaashanle sare", "Sarreye Guuto (General)",
     "Sarreye Gaas", "Sarreye Guud (Marshall)",
     "Commander of the Puntland Defense Forces",  # senior military command appointment
     "President / Commander-in-Chief",  # highest constitutional authority
 ]
-CODE_PREFIX = "PA-"  # internal identifier (Puntland Army, position in the order); editable, not an official code
+CODE_PREFIX = "PA-"  # internal identifier (Puntland Guard, position in the order); editable, not an official code
 PROVISIONAL_CODE = re.compile(r"^[EWO]-\d{1,2}$")  # the provisional US-style codes seeded in 1.0-1.3
 
 
@@ -22,20 +22,20 @@ def code_for(position):
     return f"{CODE_PREFIX}{position:02d}"
 
 
-def apply_official_ranks(Rank, Personnel, army, now):
+def apply_official_ranks(Rank, Personnel, guard, now):
     """Idempotent. Adds the 18 ranks (approved, because supplied as official) and retires the provisional ones.
 
     Provisional US-style ranks that nobody holds are removed; ones that people hold are kept but deactivated, so no
     personnel record is orphaned or silently re-ranked. Returns (created, removed, deactivated).
     """
     created = removed = deactivated = 0
-    for position, name in enumerate(OFFICIAL_ARMY_RANKS, start=1):
+    for position, name in enumerate(OFFICIAL_PPG_RANKS, start=1):
         rank, was_created = Rank.objects.get_or_create(
-            branch=army, code=code_for(position),
+            branch=guard, code=code_for(position),
             defaults={"category": "unspecified", "name_en": name, "name_so": name, "sort_order": position,
                       "approval_status": "approved", "approved_at": now, "active": True})
         created += was_created
-    for old in Rank.objects.filter(branch=army):
+    for old in Rank.objects.filter(branch=guard):
         if not PROVISIONAL_CODE.match(old.code):
             continue
         if Personnel.objects.filter(rank=old).exists():
@@ -59,14 +59,14 @@ def apply_official_ranks(Rank, Personnel, army, now):
 # records, filters, listings and rank comparisons all use the one stored order. Somali names are the primary labels
 # (`name_so`); `name_en` holds the English equivalent. The rows live in the `ranks` table and stay editable there.
 #
-# The internal service-branch key stays "ARMY" for backward compatibility (foreign keys, unit codes, permissions); it
+# The internal service-branch key stays "PPG" for backward compatibility (foreign keys, unit codes, permissions); it
 # is a technical key only. Its display names are set to the Presidential Guard by `apply_ppg_identity`.
 #
 # Rank class (enlisted / warrant / officer) is taken from the English equivalents in the table (Warrant Officer 1 and 2
 # are warrant ranks; Lieutenant upward are officer ranks). It is informational and editable.
 # --------------------------------------------------------------------------------------------------------------------
 PPG_CODE_PREFIX = "PPG-"
-LEGACY_CODE_PREFIX = CODE_PREFIX  # "PA-": the 18-rank Army list that this catalogue replaces
+LEGACY_CODE_PREFIX = CODE_PREFIX  # "PA-": the 18-rank Guard list that this catalogue replaces
 # position, Somali, abbreviation, English equivalent, category
 PPG_RANKS = [
     (1, "Alifle", "", "Lance Corporal", "enlisted"),
@@ -92,7 +92,7 @@ def ppg_code_for(position):
 
 def apply_ppg_ranks(Rank, Personnel, branch, now):
     """Idempotent. Adds the 14 Presidential Guard ranks (approved, because supplied as the official list) and retires the
-    legacy 18-rank Army list WITHOUT touching anyone's record.
+    legacy 18-rank Guard list WITHOUT touching anyone's record.
 
     Legacy ranks are never deleted and never re-mapped automatically: people who hold one keep it (inactive, parked at
     sort_order >= 1000 so it can never look senior) until an authorised user moves them with the normal change-rank

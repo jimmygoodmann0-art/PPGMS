@@ -376,7 +376,7 @@ class PaymentWorkflowTests(PolicyBase):
 
 class ReferenceReuseTests(PolicyBase):
     def test_a_transaction_reference_cannot_be_recorded_twice_for_the_same_method(self):
-        second = self.person("BARI-ARMY-A", "Second Soldier", service_number="S-101")
+        second = self.person("BARI-PPG-A", "Second Soldier", service_number="S-101")
         self.approved_profile()
         self.approved_profile(second)
         run = self.prepare_run()

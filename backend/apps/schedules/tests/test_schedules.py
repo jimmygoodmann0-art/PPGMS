@@ -24,7 +24,7 @@ class ScheduleBase(PersonnelBase):
         self.client_a = self.client_for(self.admin)
         self.cmd = self.make_user("sched_cmd", "regional_chief", unit="BARI", email="cmd@example.test", email_verified_at=now)
         self.noverify = self.make_user("sched_nv", "regional_chief", unit="BARI", email="nv@example.test")
-        self.person("BARI-ARMY-A", "Secret Name Person")
+        self.person("BARI-PPG-A", "Secret Name Person")
 
     def create(self, **kw):
         body = {"name": "Weekly strength", "org_unit": str(self.unit("BARI").pk), "frequency": "weekly", "weekday": 0, "send_hour": 7,

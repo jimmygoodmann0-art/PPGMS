@@ -16,11 +16,11 @@ class PpeBase(PersonnelBase):
         super().setUp()
         InventoryCategory.objects.all().update(approval_status="approved")
         self.cat = InventoryCategory.objects.get(code="ppe_helmets")
-        self.unit_a = self.unit("BARI-ARMY-A")
-        self.cust = self.client_for(self.make_user("ppe_cust", "logistics_custodian", unit="BARI-ARMY"))
-        self.nug = self.client_for(self.make_user("ppe_nug", "logistics_custodian", unit="NUGAAL-ARMY"))
+        self.unit_a = self.unit("BARI-PPG-A")
+        self.cust = self.client_for(self.make_user("ppe_cust", "logistics_custodian", unit="BARI-PPG"))
+        self.nug = self.client_for(self.make_user("ppe_nug", "logistics_custodian", unit="NUGAAL-PPG"))
         self.line = StockLine.objects.create(category=self.cat, org_unit=self.unit_a, quantity=0)
-        self.s1 = self.person("BARI-ARMY-A", "Rifleman One", rank="PPG-03", service_number="S-1")
+        self.s1 = self.person("BARI-PPG-A", "Rifleman One", rank="PPG-03", service_number="S-1")
         r = self.cust.post(f"{L}stock/{self.line.pk}/transactions/", {"kind": "receive", "quantity": 100, "external_ref": "GRN-1",
                                                                        "unit_cost": "42.50", "currency": "usd"}, format="json")
         self.assertEqual(r.status_code, 200, r.content)
@@ -72,7 +72,7 @@ class PpeLedgerTests(PpeBase):
 
     def test_scope_and_serving_status_are_enforced(self):
         self.assertEqual(self.move("issue", 1, c=self.nug, reference="X").status_code, 404)  # other region's line is invisible
-        away = self.person("BARI-ARMY-B", "Other Unit", rank="PPG-03", service_number="S-9")
+        away = self.person("BARI-PPG-B", "Other Unit", rank="PPG-03", service_number="S-9")
         r = self.cust.post(f"{P}{self.line.pk}/movement/", {"personnel": str(away.pk), "kind": "issue", "quantity": 1, "reference": "Z"}, format="json")
         self.assertIn("person_outside_unit", self.codes(r, "personnel"))
 

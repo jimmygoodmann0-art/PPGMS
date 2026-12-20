@@ -7,13 +7,13 @@ from apps.payroll.tests.test_policy_payments import PAY, PolicyBase
 class RegionalBase(PolicyBase):
     def setUp(self):
         super().setUp()
-        self.other = self.person("NUGAAL-ARMY-A", "Nugaal Soldier", service_number="S-200")
+        self.other = self.person("NUGAAL-PPG-A", "Nugaal Soldier", service_number="S-200")
         self.approved_profile(self.other)  # no components: net 100.00
         self.line_bari, self.run = self.approved_line()  # soldier (Bari): net 115.00; the run holds both regions' lines
         lines = self.officer.get(f"{P}runs/{self.run['id']}/").json()["lines"]
         self.line_bari = next(l for l in lines if l["service_number"] == "S-100")
         self.line_nug = next(l for l in lines if l["service_number"] == "S-200")
-        mk = lambda name, role, unit="BARI-ARMY": self.client_for(self.make_user(name, role, unit=unit))
+        mk = lambda name, role, unit="BARI-PPG": self.client_for(self.make_user(name, role, unit=unit))
         self.r_prep, self.r_auth = mk("bprep", "payroll_officer"), mk("bauth", "payroll_approver")
         self.r_pay, self.r_rec = mk("bpay", "payment_officer"), mk("brec", "payment_reconciler")
 
@@ -66,7 +66,7 @@ class RegionalFinanceTests(RegionalBase):
 
 class BattalionAuditorTests(RegionalBase):
     def test_battalion_auditor_reads_only_its_own_people_and_acts_on_nothing(self):
-        aud = self.client_for(self.make_user("aud3", "auditor", unit="BARI-ARMY-A"))
+        aud = self.client_for(self.make_user("aud3", "auditor", unit="BARI-PPG-A"))
         self.prep(self.line_bari)
         self.prep(self.line_nug, amount="100.00")
         rows = aud.get(PAY).json()["results"]

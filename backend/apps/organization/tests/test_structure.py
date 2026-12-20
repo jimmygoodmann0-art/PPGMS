@@ -1,4 +1,4 @@
-"""Tests for the Puntland Army addendum (ranks, regional commands, unit types, designations, strength). Synthetic data only."""
+"""Tests for the Puntland Guard addendum (ranks, regional commands, unit types, designations, strength). Synthetic data only."""
 from django.core.management import call_command
 from django.test import override_settings
 from django.utils import timezone
@@ -37,8 +37,8 @@ class TemplateBase(BaseApiTest):
         return client.post(UNITS, body, format="json")
 
     def chain(self, client, prefix="Q1"):
-        """Qayb > Gaas > Guuto > Urur > Horin under Bari's Army command. Returns {type: code}."""
-        codes, parent = {}, "BARI-ARMY"
+        """Qayb > Gaas > Guuto > Urur > Horin under Bari's Guard command. Returns {type: code}."""
+        codes, parent = {}, "BARI-PPG"
         for tcode in ("QAYB", "GAAS", "GUUTO", "URUR", "HORIN"):
             code = f"{prefix}-{tcode}"
             r = self.add(client, code, parent, tcode)
@@ -47,7 +47,7 @@ class TemplateBase(BaseApiTest):
         return codes
 
     def person(self, unit, name, status="active"):
-        rank = Rank.objects.get(branch__code="ARMY", code="PPG-03")
+        rank = Rank.objects.get(branch__code="PPG", code="PPG-03")
         p = pers.create_personnel(None, full_name=name, phone="", service_number=None, org_unit=self.unit(unit),
                                   rank=rank, status="active", effective_date=None)
         if status != "active":
@@ -56,12 +56,12 @@ class TemplateBase(BaseApiTest):
 
 
 class SeededReferenceTests(TemplateBase):
-    def test_regions_and_regional_army_commands(self):
+    def test_regions_and_regional_guard_commands(self):
         self.assertEqual(set(OU.objects.filter(level="region").values_list("name_en", flat=True)),
                          {"Bari", "Nugaal", "Mudug"})
         tg = OU.objects.filter(unit_type__code="TALISKA_GUUD")
-        self.assertEqual({u.code for u in tg}, {"BARI-ARMY", "NUGAAL-ARMY", "MUDUG-ARMY"})
-        self.assertTrue(all(u.level == "branch_command" and u.branch.code == "ARMY" for u in tg))
+        self.assertEqual({u.code for u in tg}, {"BARI-PPG", "NUGAAL-PPG", "MUDUG-PPG"})
+        self.assertTrue(all(u.level == "branch_command" and u.branch.code == "PPG" for u in tg))
         self.assertFalse(OU.objects.filter(branch__code__in=["OTHER"], unit_type__isnull=False).exists())
 
     def test_template_levels_and_reference_strengths(self):
@@ -100,14 +100,14 @@ class SeededReferenceTests(TemplateBase):
 
 class RankReplacementTests(TemplateBase):
     def test_upgrade_retires_legacy_ranks_without_orphaning_people(self):
-        army = ServiceBranch.objects.get(code="ARMY")
-        held = Rank.objects.create(branch=army, category="unspecified", code="PA-03", name_en="Saddex Alifle", name_so="Saddex Alifle",
+        guard = ServiceBranch.objects.get(code="PPG")
+        held = Rank.objects.create(branch=guard, category="unspecified", code="PA-03", name_en="Saddex Alifle", name_so="Saddex Alifle",
                                    sort_order=3, approval_status="approved")
-        unused = Rank.objects.create(branch=army, category="unspecified", code="PA-17", name_en="Old command rank",
+        unused = Rank.objects.create(branch=guard, category="unspecified", code="PA-17", name_en="Old command rank",
                                      sort_order=17, approval_status="approved", name_so="x")
-        person = Personnel.objects.create(full_name="Held Rank", branch=army, org_unit=self.unit("BARI-ARMY"),
+        person = Personnel.objects.create(full_name="Held Rank", branch=guard, org_unit=self.unit("BARI-PPG"),
                                           rank=held, status="active")
-        created, retired = apply_ppg_ranks(Rank, Personnel, army, timezone.now())
+        created, retired = apply_ppg_ranks(Rank, Personnel, guard, timezone.now())
         self.assertEqual((created, retired), (0, 2))
         person.refresh_from_db()
         self.assertEqual(person.rank_id, held.pk)            # nobody was re-ranked or orphaned
@@ -116,23 +116,23 @@ class RankReplacementTests(TemplateBase):
         unused.refresh_from_db()
         self.assertFalse(unused.active)
         self.assertEqual(Rank.objects.filter(active=True).count(), 14)
-        self.assertEqual(apply_ppg_ranks(Rank, Personnel, army, timezone.now()), (0, 0))  # re-run is a no-op
+        self.assertEqual(apply_ppg_ranks(Rank, Personnel, guard, timezone.now()), (0, 0))  # re-run is a no-op
 
     def test_rollback_helper_restores_the_legacy_list(self):
-        army = ServiceBranch.objects.get(code="ARMY")
-        old = Rank.objects.create(branch=army, category="unspecified", code="PA-03", name_en="x", name_so="x", sort_order=3)
-        apply_ppg_ranks(Rank, Personnel, army, timezone.now())
-        self.assertEqual(restore_legacy_ranks(Rank, army), 1)
+        guard = ServiceBranch.objects.get(code="PPG")
+        old = Rank.objects.create(branch=guard, category="unspecified", code="PA-03", name_en="x", name_so="x", sort_order=3)
+        apply_ppg_ranks(Rank, Personnel, guard, timezone.now())
+        self.assertEqual(restore_legacy_ranks(Rank, guard), 1)
         old.refresh_from_db()
         self.assertEqual((old.active, old.sort_order), (True, 3))
         self.assertFalse(Rank.objects.filter(code__startswith="PPG-", active=True).exists())
 
     def test_retired_provisional_rank_cannot_be_assigned_to_new_people(self):
-        army = ServiceBranch.objects.get(code="ARMY")
-        old = Rank.objects.create(branch=army, category="enlisted", code="E-3", name_en="Private First Class",
+        guard = ServiceBranch.objects.get(code="PPG")
+        old = Rank.objects.create(branch=guard, category="enlisted", code="E-3", name_en="Private First Class",
                                   sort_order=1003, approval_status="approved", name_so="x", active=False)
-        c = self.client_for(self.make_user("mgr", "branch_admin", unit="BARI-ARMY", branch="ARMY"))
-        r = c.post("/api/v1/personnel/", {"full_name": "New Person", "org_unit": str(self.unit("BARI-ARMY").pk),
+        c = self.client_for(self.make_user("mgr", "branch_admin", unit="BARI-PPG", branch="PPG"))
+        r = c.post("/api/v1/personnel/", {"full_name": "New Person", "org_unit": str(self.unit("BARI-PPG").pk),
                                           "rank": str(old.pk), "status": "active", "phone": ""}, format="json")
         self.assertEqual(r.status_code, 400)
         self.assertIn("rank_inactive", self.codes(r, "rank"))
@@ -140,7 +140,7 @@ class RankReplacementTests(TemplateBase):
     def test_other_branch_ranks_are_untouched(self):
         other = ServiceBranch.objects.get(code="OTHER")
         r = Rank.objects.create(branch=other, category="enlisted", code="X-1", name_en="Other rank", sort_order=1)
-        apply_ppg_ranks(Rank, Personnel, ServiceBranch.objects.get(code="ARMY"), timezone.now())
+        apply_ppg_ranks(Rank, Personnel, ServiceBranch.objects.get(code="PPG"), timezone.now())
         r.refresh_from_db()
         self.assertTrue(r.active)
 
@@ -151,8 +151,8 @@ class RankReplacementTests(TemplateBase):
         self.assertEqual(r.status_code, 200, r.data)
         self.assertEqual(r.data["approval_status"], "draft")  # identity changed, so it must be re-approved
         self.assertTrue(AuditEvent.objects.filter(action="rank.update", entity_id=str(rank.pk)).exists())
-        army = ServiceBranch.objects.get(code="ARMY")
-        r = c.post("/api/v1/ranks/", {"branch": str(army.pk), "category": "unspecified", "code": "PPG-15",
+        guard = ServiceBranch.objects.get(code="PPG")
+        r = c.post("/api/v1/ranks/", {"branch": str(guard.pk), "category": "unspecified", "code": "PPG-15",
                                       "name_en": "New rank", "sort_order": 15}, format="json")
         self.assertEqual(r.status_code, 201, r.data)
         reader = self.client_for(self.make_user("rd", "read_only", unit="BARI"))
@@ -172,17 +172,17 @@ class UnitTypeAssignmentTests(TemplateBase):
 
     def test_type_must_fit_the_level_and_the_hierarchy(self):
         c = self.admin()
-        qayb = self.add(c, "QX", "BARI-ARMY", "QAYB")
+        qayb = self.add(c, "QX", "BARI-PPG", "QAYB")
         self.assertEqual(qayb.status_code, 201)
-        bad = self.add(c, "TG-ON-UNIT", "BARI-ARMY", "TALISKA_GUUD")
+        bad = self.add(c, "TG-ON-UNIT", "BARI-PPG", "TALISKA_GUUD")
         self.assertIn("unit_type_level_mismatch", self.codes(bad, "unit_type"))
-        army = str(ServiceBranch.objects.get(code="ARMY").pk)
+        guard = str(ServiceBranch.objects.get(code="PPG").pk)
         # A Qayb is also the regional command (branch-command level); a Guuto is never a command.
-        ok = c.post(UNITS, {"level": "branch_command", "parent": str(self.unit("BARI").pk), "branch": army,
-                            "code": "BARI-ARMY-2", "name_en": "x", "unit_type": str(self.types["QAYB"].pk)}, format="json")
+        ok = c.post(UNITS, {"level": "branch_command", "parent": str(self.unit("BARI").pk), "branch": guard,
+                            "code": "BARI-PPG-2", "name_en": "x", "unit_type": str(self.types["QAYB"].pk)}, format="json")
         self.assertEqual(ok.status_code, 201, ok.data)
-        r = c.post(UNITS, {"level": "branch_command", "parent": str(self.unit("BARI").pk), "branch": army,
-                           "code": "BARI-ARMY-3", "name_en": "x", "unit_type": str(self.types["GUUTO"].pk)}, format="json")
+        r = c.post(UNITS, {"level": "branch_command", "parent": str(self.unit("BARI").pk), "branch": guard,
+                           "code": "BARI-PPG-3", "name_en": "x", "unit_type": str(self.types["GUUTO"].pk)}, format="json")
         self.assertIn("unit_type_level_mismatch", self.codes(r, "unit_type"))
         inverted = self.add(c, "KX", "QX", "QAYB")  # a Qayb inside a Qayb
         self.assertIn("unit_type_tier_order", self.codes(inverted, "unit_type"))
@@ -192,7 +192,7 @@ class UnitTypeAssignmentTests(TemplateBase):
 
     def test_changing_type_cannot_break_the_order_of_existing_children(self):
         c = self.admin()
-        self.add(c, "QX", "BARI-ARMY", "QAYB")
+        self.add(c, "QX", "BARI-PPG", "QAYB")
         self.add(c, "GX", "QX", "GAAS")
         unit = OU.objects.get(code="QX")
         r = c.patch(f"{UNITS}{unit.pk}/", {"unit_type": str(self.types["KOOX"].pk), "version": unit.version}, format="json")
@@ -200,7 +200,7 @@ class UnitTypeAssignmentTests(TemplateBase):
 
     def test_inactive_type_cannot_be_assigned(self):
         UnitType.objects.filter(code="KOOX").update(active=False)
-        r = self.add(self.admin(), "K1", "BARI-ARMY", "KOOX")
+        r = self.add(self.admin(), "K1", "BARI-PPG", "KOOX")
         self.assertIn("unit_type_inactive", self.codes(r, "unit_type"))
 
     def test_designations_apply_to_units_only_and_changes_are_audited(self):
@@ -212,7 +212,7 @@ class UnitTypeAssignmentTests(TemplateBase):
         self.assertEqual(r.data["designations"], [self.desig["SAHAN"].pk])
         ev = AuditEvent.objects.get(action="org_unit.designations_change", entity_id=str(horin.pk))
         self.assertEqual((ev.metadata["from"], ev.metadata["to"]), ([], ["SAHAN"]))
-        cmd = self.unit("BARI-ARMY")
+        cmd = self.unit("BARI-PPG")
         bad = c.patch(f"{UNITS}{cmd.pk}/", {"designations": [str(self.desig["SANCO"].pk)], "version": cmd.version}, format="json")
         self.assertIn("designation_level_mismatch", self.codes(bad, "designations"))
         SpecialistDesignation.objects.filter(code="SANCO").update(active=False)
@@ -222,7 +222,7 @@ class UnitTypeAssignmentTests(TemplateBase):
 
     def test_type_change_is_audited_with_from_and_to(self):
         c = self.admin()
-        self.add(c, "UX", "BARI-ARMY", "KOOX")
+        self.add(c, "UX", "BARI-PPG", "KOOX")
         unit = OU.objects.get(code="UX")
         c.patch(f"{UNITS}{unit.pk}/", {"unit_type": str(self.types["UNUG"].pk), "version": unit.version}, format="json")
         ev = AuditEvent.objects.get(action="org_unit.type_change", entity_id=str(unit.pk))
@@ -230,7 +230,7 @@ class UnitTypeAssignmentTests(TemplateBase):
 
     def test_stale_version_still_conflicts(self):
         c = self.admin()
-        self.add(c, "UX", "BARI-ARMY", "KOOX")
+        self.add(c, "UX", "BARI-PPG", "KOOX")
         unit = OU.objects.get(code="UX")
         c.patch(f"{UNITS}{unit.pk}/", {"name_en": "One", "version": unit.version}, format="json")
         r = c.patch(f"{UNITS}{unit.pk}/", {"name_en": "Two", "version": unit.version}, format="json")
@@ -238,7 +238,7 @@ class UnitTypeAssignmentTests(TemplateBase):
 
     def test_scoped_admins_can_only_change_units_in_their_scope(self):
         c = self.admin()
-        self.add(c, "NX", "NUGAAL-ARMY", "QAYB")
+        self.add(c, "NX", "NUGAAL-PPG", "QAYB")
         chief = self.client_for(self.make_user("chief", "regional_chief", unit="BARI"))
         far = OU.objects.get(code="NX")
         self.assertEqual(chief.get(f"{UNITS}{far.pk}/").status_code, 404)
@@ -263,7 +263,7 @@ class UnitTypeAssignmentTests(TemplateBase):
 class StrengthTests(TemplateBase):
     def test_reference_strength_is_information_not_a_constraint(self):
         c = self.admin()
-        self.add(c, "QX", "BARI-ARMY", "QAYB")
+        self.add(c, "QX", "BARI-PPG", "QAYB")
         mgr = self.client_for(self.make_user("hqs", "regional_chief", unit="BARI"))
         for i in range(3):
             self.person("QX", f"Synthetic {i}")
@@ -275,7 +275,7 @@ class StrengthTests(TemplateBase):
 
     def test_above_reference_is_allowed_and_reported(self):
         c = self.admin()
-        self.add(c, "KX", "BARI-ARMY", "UNUG")
+        self.add(c, "KX", "BARI-PPG", "UNUG")
         mgr = self.client_for(self.make_user("hqs", "regional_chief", unit="BARI"))
         for i in range(10):
             self.person("KX", f"Synthetic {i}")
@@ -294,7 +294,7 @@ class StrengthTests(TemplateBase):
 
     def test_approved_exception_changes_the_comparison_and_is_audited(self):
         c = self.admin()
-        self.add(c, "QX", "BARI-ARMY", "QAYB")
+        self.add(c, "QX", "BARI-PPG", "QAYB")
         unit = OU.objects.get(code="QX")
         r = c.patch(f"{UNITS}{unit.pk}/", {"strength_exception_min": 100, "strength_exception_max": 5000, "version": unit.version}, format="json")
         self.assertIn("exception_note_required", self.codes(r, "strength_exception_note"))
@@ -323,8 +323,8 @@ class StrengthTests(TemplateBase):
 
     def test_strength_needs_personnel_view_and_respects_scope(self):
         c = self.admin()
-        self.add(c, "QX", "BARI-ARMY", "QAYB")
-        self.add(c, "NQ", "NUGAAL-ARMY", "QAYB")
+        self.add(c, "QX", "BARI-PPG", "QAYB")
+        self.add(c, "NQ", "NUGAAL-PPG", "QAYB")
         self.person("QX", "Synthetic Bari")
         self.person("NQ", "Synthetic Nugaal")
         auditor = self.client_for(self.make_user("aud", "auditor"))  # org.view everywhere, no personnel.view
@@ -341,7 +341,7 @@ class FindingsTests(TemplateBase):
 
     def test_two_gaas_per_qayb_is_reported_not_enforced(self):
         c = self.admin()
-        self.add(c, "QX", "BARI-ARMY", "QAYB")
+        self.add(c, "QX", "BARI-PPG", "QAYB")
         self.add(c, "G1", "QX", "GAAS")
         f = [x for x in self.findings(c) if x["code"] == "child_count" and x["unit"]["code"] == "QX"]
         self.assertEqual((f[0]["expected"], f[0]["actual"]), (2, 1))
@@ -371,7 +371,7 @@ class FindingsTests(TemplateBase):
 
     def test_non_standard_parent_is_flagged(self):
         c = self.admin()
-        self.add(c, "QX", "BARI-ARMY", "QAYB")
+        self.add(c, "QX", "BARI-PPG", "QAYB")
         self.add(c, "G1", "QX", "GAAS")
         self.add(c, "H1", "G1", "HORIN")  # skips Guuto and Urur
         f = [x for x in self.findings(c) if x["code"] == "non_standard_parent"]
@@ -379,7 +379,7 @@ class FindingsTests(TemplateBase):
 
     def test_findings_are_limited_to_the_callers_scope(self):
         c = self.admin()
-        self.add(c, "NQ", "NUGAAL-ARMY", "QAYB")
+        self.add(c, "NQ", "NUGAAL-PPG", "QAYB")
         chief = self.client_for(self.make_user("chief", "regional_chief", unit="BARI"))
         self.assertNotIn("NQ", {x["unit"]["code"] for x in self.findings(chief)})
         self.assertIn("NQ", {x["unit"]["code"] for x in self.findings(c)})
@@ -445,7 +445,7 @@ class CatalogueApiTests(TemplateBase):
     @override_settings(STRUCTURE_CHANGES_REQUIRE_APPROVAL=False)
     def test_in_use_types_and_designations_cannot_be_deactivated(self):
         c = self.admin()
-        self.add(c, "QX", "BARI-ARMY", "QAYB")
+        self.add(c, "QX", "BARI-PPG", "QAYB")
         q = self.types["QAYB"]
         self.assertIn("type_in_use", self.codes(c.patch(f"{TYPES}{q.pk}/", {"active": False, "version": q.version}, format="json"), "active"))
         unit = OU.objects.get(code="QX")
@@ -463,7 +463,7 @@ class CatalogueApiTests(TemplateBase):
 class PersonnelIntegrationTests(TemplateBase):
     def test_personnel_in_template_units_work_and_expose_the_unit_type(self):
         c = self.admin()
-        self.add(c, "QX", "BARI-ARMY", "QAYB")
+        self.add(c, "QX", "BARI-PPG", "QAYB")
         self.person("QX", "Synthetic Person")
         mgr = self.client_for(self.make_user("hqs", "regional_chief", unit="BARI"))
         r = mgr.get("/api/v1/personnel/")

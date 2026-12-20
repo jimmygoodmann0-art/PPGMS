@@ -10,12 +10,12 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_DB: armyhq
-          POSTGRES_USER: armyhq_app
+          POSTGRES_DB: ppgms
+          POSTGRES_USER: ppgms_app
           POSTGRES_PASSWORD: ci-only-password
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U armyhq_app" --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd "pg_isready -U ppgms_app" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DJANGO_DEBUG: "1"
       POSTGRES_HOST: localhost

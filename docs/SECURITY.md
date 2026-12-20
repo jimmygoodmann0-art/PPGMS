@@ -67,7 +67,7 @@ Nothing else is overridden: state, amounts, evidence and permissions still apply
 to the audit log as `breakglass.override` with the check that was skipped (and a note, if one was sent in the optional
 `X-Override-Reason` header). Review those events regularly.
 
-Switch the override off completely with `ARMYHQ_BREAK_GLASS=0` (default: on); the different-person rules then apply to everyone.
+Switch the override off completely with `PPGMS_BREAK_GLASS=0` (default: on); the different-person rules then apply to everyone.
 
 
 ## Super administrator reach

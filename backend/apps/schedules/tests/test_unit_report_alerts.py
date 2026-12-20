@@ -87,7 +87,7 @@ class AlertTests(ScheduleBase):
 
     def test_death_alert_reaches_only_people_who_switched_it_on_and_names_nobody(self):
         self.prefer(self.client_a, ["death_report"])  # the chief of the region has not switched it on
-        person = SimpleNamespace(org_unit=self.unit("BARI-ARMY-A"))
+        person = SimpleNamespace(org_unit=self.unit("BARI-PPG-A"))
         record = SimpleNamespace(date_of_death="2026-11-01")
         with self.captureOnCommitCallbacks(execute=True):
             alerts.death_reported(person, record)

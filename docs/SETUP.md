@@ -16,25 +16,25 @@ python manage.py makemigrations --check   # migrations were hand-written; this m
 python manage.py migrate
 python manage.py createcachetable         # login throttling cache
 python manage.py seed_reference_data      # permissions, roles, branches, regions, DRAFT ranks (idempotent)
-python manage.py remove_legacy_structure --apply --purge  # only for databases seeded before Navy and Karkaar were dropped (moves Karkaar's Army people to Bari, switches both off, deletes what nothing refers to)
-python manage.py apply_army_structure --apply   # Army HQ, directorates, 4 regional commands, Guuto/Urur and battalion sections (idempotent, additive)
+python manage.py remove_legacy_structure --apply --purge  # only for databases seeded before Navy and Karkaar were dropped (moves Karkaar's Guard people to Bari, switches both off, deletes what nothing refers to)
+python manage.py apply_legacy_structure --apply   # Guard HQ, directorates, 4 regional commands, Guuto/Urur and battalion sections (idempotent, additive)
 
 # First real administrator (prompts for a password; first login forces password change + MFA enrolment)
 python manage.py create_hq_admin --username admin --full-name "System Administrator"
 
 # Optional synthetic sample accounts (DEBUG only)
-export ARMYHQ_SAMPLE_PASSWORD='choose-a-12+-char-password'
+export PPGMS_SAMPLE_PASSWORD='choose-a-12+-char-password'
 python manage.py seed_sample_data
 
 python manage.py runserver
 ```
 Sample users: `hqadmin`, `hqreports`, `auditor`, `bari.chief`, `nugaal.chief`,
-`bari.armyadmin`, `bari.unitadmin`, `logistics`, `readonly`. Nugaal and Mudug each have the same regional set
-as Bari, named `<region>.chief`, `.armyadmin`, `.unitadmin`, `.reporter`, `.logistics`, `.restricted`, `.trainer`
+`bari.guardadmin`, `bari.unitadmin`, `logistics`, `readonly`. Nugaal and Mudug each have the same regional set
+as Bari, named `<region>.chief`, `.guardadmin`, `.unitadmin`, `.reporter`, `.logistics`, `.restricted`, `.trainer`
 (for example `nugaal.chief`, `mudug.reporter`). Privileged ones must enrol
 an authenticator app (TOTP) at first sign-in. Compare what each user can see to check scoping.
 
-Personnel needs approved ranks. In the sample setup, `seed_sample_data` approves a few Army ranks with placeholder Somali names
+Personnel needs approved ranks. In the sample setup, `seed_sample_data` approves a few Guard ranks with placeholder Somali names
 (sample data only). In real use an administrator approves ranks in the Ranks screen after supplying Somali names.
 Export: set `PERSONNEL_EXPORT_ENABLED=1` only after institutional approval.
 

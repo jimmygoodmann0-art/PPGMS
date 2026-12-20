@@ -1,6 +1,6 @@
 # PPGMS: Puntland Presidential Guard Management System (Ciidanka Madaxtooyada Puntland)
 
-> Adapted from the Army HQ platform. See **docs/PPG_ADAPTATION.md** for what changed, how to migrate, test status and open decisions.
+> Adapted from the Guard HQ platform. See **docs/PPG_ADAPTATION.md** for what changed, how to migrate, test status and open decisions.
 
 
 > **Status: a fully functional system deployed on Render.**
@@ -18,7 +18,7 @@ There is no XAMPP/WAMP/PHP in this project.
 | Access control | Users, roles, permissions and scoped assignments (a unit and everything below it, optional service branch, validity dates). Deny by default; every check is made on the server. |
 | Organization | HQ, regional commands, directorates, Guuto, Urur and battalion sections; unit tree; structure standards; governed structure changes (proposed by one person, approved by another). |
 | Personnel | Records, effective-dated history (rank, unit, status), transfers, duplicate detection, CSV import preview and commit, profile tabs (personal information, service record, assignments, attendance, training, administrative history). |
-| Ranks | Official 16-rank Army catalogue in English and Somali with draft and approval. |
+| Ranks | Official 16-rank Guard catalogue in English and Somali with draft and approval. |
 | Reports and approvals | Configurable report and request types, draft to approved workflow, separation of duties, revisions, notifications, scoped summaries. |
 | Attendance, vehicles, weapons | Daily attendance by unit, vehicle registry with maintenance and assignment history, weapon register, ammunition ledger and soldier holdings. |
 | Logistics and training | Stock ledger, tracked assets, restricted equipment, reconciliation, course catalogue and training records. |
@@ -29,7 +29,7 @@ There is no XAMPP/WAMP/PHP in this project.
 
 ## Deployment status
 - **Deployed and run on Render** using `render.yaml` (one Docker web service plus a Postgres database). The container migrates, seeds reference data and
-  the Army structure, and starts gunicorn on its own; sample accounts and sample people are created only when you ask for them (see *Deploy on Render*).
+  the Guard structure, and starts gunicorn on its own; sample accounts and sample people are created only when you ask for them (see *Deploy on Render*).
 - **Everything above was exercised on that deployment** and works as described, including the weapon inventory and the consolidated sidebar. The tests have been run.
 - **Sidebar:** the Logistics and equipment section has six entries; Ammunition, Weapons (register, inventory, holdings) and Military vehicles (with the equipment catalogue) show their pages as tabs.
 - A standalone preview with built-in sample data can also run without a backend on Netlify (see *Frontend on Netlify*).
@@ -42,7 +42,7 @@ cp .env.example backend/.env          # fill DJANGO_SECRET_KEY and FIELD_ENCRYPT
 cd backend && pip install -r requirements-dev.txt
 python manage.py migrate && python manage.py createcachetable
 python manage.py seed_reference_data   # permissions, roles, branches, regions, ranks
-python manage.py apply_army_structure --apply   # Army structure: HQ, directorates, regional commands, Guuto, Urur, battalion sections
+python manage.py apply_legacy_structure --apply   # Guard structure: HQ, directorates, regional commands, Guuto, Urur, battalion sections
 python manage.py create_hq_admin --username admin --full-name "Admin" --role super_admin
 python manage.py runserver
 cd ../frontend && npm ci && npm run dev   # http://localhost:5173
@@ -52,22 +52,22 @@ cd frontend && npm test && npm run typecheck && npm run lint
 
 ## Deploy on Render
 `render.yaml` is a Blueprint: one Docker web service plus a Postgres database. The container runs, in order: `migrate`,
-`createcachetable`, `seed_reference_data`, `apply_army_structure --apply`, `seed_sample_data` (only when `ARMYHQ_SAMPLE_MODE=1`), `seed_test_personnel --from-env`, then gunicorn.
-Set in the Render dashboard: `FIELD_ENCRYPTION_KEY` (keep it safe: losing it makes encrypted records unreadable), `ARMYHQ_SAMPLE_PASSWORD`,
+`createcachetable`, `seed_reference_data`, `apply_legacy_structure --apply`, `seed_sample_data` (only when `PPGMS_SAMPLE_MODE=1`), `seed_test_personnel --from-env`, then gunicorn.
+Set in the Render dashboard: `FIELD_ENCRYPTION_KEY` (keep it safe: losing it makes encrypted records unreadable), `PPGMS_SAMPLE_PASSWORD`,
 and the switches below. See `RENDER_DEPLOY_GUIDE.md` and `docs/DEPLOY_ROLLBACK.md`.
 
 | Variable | Effect |
 |---|---|
-| `ARMYHQ_SAMPLE_MODE=1` (older `ARMYHQ_DEMO_MODE` still works) | Creates the synthetic sample accounts and sample data (usernames in `docs/SETUP.md`, shared password from `ARMYHQ_SAMPLE_PASSWORD`; privileged sample roles enrol an authenticator app at first login). |
-| `ARMYHQ_TEST_PERSONNEL=150` | Keeps 150 synthetic Army people. Unset/0 deletes them all. |
+| `PPGMS_SAMPLE_MODE=1` (older `PPGMS_DEMO_MODE` still works) | Creates the synthetic sample accounts and sample data (usernames in `docs/SETUP.md`, shared password from `PPGMS_SAMPLE_PASSWORD`; privileged sample roles enrol an authenticator app at first login). |
+| `PPGMS_TEST_PERSONNEL=150` | Keeps 150 synthetic Guard people. Unset/0 deletes them all. |
 | `PERSONNEL_EXPORT_ENABLED`, `REPORT_EXPORT_ENABLED`, `INTEGRATIONS_ENABLED` | Stay 0 until the institution approves them. |
 
 ## Frontend on Netlify (no backend)
 `cd frontend && npm run build:preview` builds a standalone preview with built-in sample data (no backend); `API_ORIGIN=https://your-backend npm run build:netlify`
 builds against a real backend. Deploy `frontend/dist`, or connect the repo with Base directory `frontend`. See `docs/NETLIFY.md`.
 
-## Army-only build
-This build is Army-only.
+## Guard-only build
+This build is Guard-only.
 Useful commands: `create_command_authority`, `report_duplicate_identities`, `seed_test_personnel`, `remove_legacy_structure`, `access_report`.
 
 ## Documentation
@@ -75,7 +75,7 @@ Useful commands: `create_command_authority`, `report_duplicate_identities`, `see
 `docs/SECURITY.md`, `docs/LIMITATIONS.md`, `docs/ROLE_CATALOGUE.md` (what each role can do), `docs/INTEGRATIONS.md`, `CHANGELOG.md`.
 
 ## Release history
-Administrative web platform for Puntland's Army. Stack: Django + DRF, PostgreSQL, React + TypeScript. Recent interface work (universal search,
+Administrative web platform for Puntland's Guard. Stack: Django + DRF, PostgreSQL, React + TypeScript. Recent interface work (universal search,
 shared data tables, personnel profile tabs, the redesigned dashboard) is listed in `CHANGELOG.md`.
 
 ## Included in 1.0
@@ -84,10 +84,10 @@ shared data tables, personnel profile tabs, the redesigned dashboard) is listed 
 - Users, roles, permissions, scoped role assignments (subtree of the organization + optional service branch,
   validity dates). Deny by default; every check is server-side.
 - Configurable organization: HQ → region → branch command → unit. Seeded: Bari, Nugaal, Mudug;
-  Army.
-- Rank catalogue (service-specific, English/Somali, draft/approved), managed in the database. The Army list is the
-  16 official Puntland Army ranks (Dable ... Sarreye Guud), stored as supplied with no invented translations.
-- Organizational template for the Army: Taliska Guud (regional command), Qayb, Gaas, Guuto, Urur, Horin, Koox, Unug,
+  Guard.
+- Rank catalogue (service-specific, English/Somali, draft/approved), managed in the database. The Guard list is the
+  16 official Puntland Guard ranks (Dable ... Sarreye Guud), stored as supplied with no invented translations.
+- Organizational template for the Guard: Taliska Guud (regional command), Qayb, Gaas, Guuto, Urur, Horin, Koox, Unug,
   with reference strengths (information only), approved strength exceptions, specialist designations (Sahan, Sanco) and
   expected-relationship checks, on the **Structure** page.
 - Append-only audit log (model guard + PostgreSQL trigger), correlation IDs.

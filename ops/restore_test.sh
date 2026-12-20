@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Restore a backup into a SCRATCH database and verify it. Never touches the live database.
 #
-# Usage: ops/restore_test.sh /path/to/armyhq-YYYYmmddTHHMMSSZ.dump.age
+# Usage: ops/restore_test.sh /path/to/ppgms-YYYYmmddTHHMMSSZ.dump.age
 # Env:   AGE_IDENTITY (path to the age private key)  PGHOST PGPORT PGUSER  (PGPASSWORD or ~/.pgpass)
-#        LIVE_DB (name of the production database, refused as a target; default: armyhq)
+#        LIVE_DB (name of the production database, refused as a target; default: ppgms)
 #        BACKEND_DIR (default ./backend) with the application's environment variables already exported
 set -euo pipefail
 archive="${1:?usage: restore_test.sh <archive.dump.age>}"
 : "${AGE_IDENTITY:?set AGE_IDENTITY}"
-LIVE_DB="${LIVE_DB:-armyhq}"
+LIVE_DB="${LIVE_DB:-ppgms}"
 BACKEND_DIR="${BACKEND_DIR:-./backend}"
 target="restore_test_$(date -u +%Y%m%d%H%M%S)"
 [[ "$target" == "$LIVE_DB" ]] && { echo "refusing to restore over the live database"; exit 1; }

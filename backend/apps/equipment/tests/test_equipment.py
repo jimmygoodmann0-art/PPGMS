@@ -201,7 +201,7 @@ class LoadReferenceSpecsTests(CatalogueBase):
 
     def test_an_edited_entry_is_not_overwritten(self):
         item = EquipmentItem.objects.get(code="m939")
-        EquipmentItem.objects.filter(pk=item.pk).update(source_ref="Army technical manual TM-X")
+        EquipmentItem.objects.filter(pk=item.pk).update(source_ref="Guard technical manual TM-X")
         self.run_cmd("--apply")
         item.refresh_from_db()
-        self.assertEqual(item.source_ref, "Army technical manual TM-X")
+        self.assertEqual(item.source_ref, "Guard technical manual TM-X")

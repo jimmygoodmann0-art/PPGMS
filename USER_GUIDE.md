@@ -1,4 +1,4 @@
-# Duuje / ArmyHQ: first sign-in guide / Hagaha marka ugu horreysa ee soo-gelidda
+# Duuje / PPGMS: first sign-in guide / Hagaha marka ugu horreysa ee soo-gelidda
 
 *Give this page to each new user with their username and temporary password, privately. / Boggan u sii isticmaale kasta oo cusub isaga oo ay la socdaan magaca isticmaalaha iyo erayga sirta ah ee kumeelgaarka ah, si gaar ah.*
 

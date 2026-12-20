@@ -23,14 +23,14 @@ MARKERS = [MARK, "ZZ-CAN-1", "424242", "777777", "611900900"]
 class ScopeMatrixTests(BaseApiTest):
     def setUp(self):
         super().setUp()
-        for code, parent in (("BARI-ARMY-A", "BARI-ARMY"), ("NUGAAL-ARMY-A", "NUGAAL-ARMY")):
+        for code, parent in (("BARI-PPG-A", "BARI-PPG"), ("NUGAAL-PPG-A", "NUGAAL-PPG")):
             OU.objects.create(code=code, name_en=code, level="unit", parent=OU.objects.get(code=parent))
         InventoryCategory.objects.all().update(approval_status="approved")
-        Rank.objects.filter(branch=ServiceBranch.objects.get(code="ARMY"), code="PPG-03").update(approval_status="approved", name_so="x")
-        n = self.unit("NUGAAL-ARMY-A")
+        Rank.objects.filter(branch=ServiceBranch.objects.get(code="PPG"), code="PPG-03").update(approval_status="approved", name_so="x")
+        n = self.unit("NUGAAL-PPG-A")
         cat = lambda c: InventoryCategory.objects.get(code=c)
         self.person = pers.create_personnel(None, full_name=f"{MARK} Person", phone="+252611900900", service_number="ZZ-CAN-1",
-                                            org_unit=n, rank=Rank.objects.get(branch__code="ARMY", code="PPG-03"), status="active", effective_date=None)
+                                            org_unit=n, rank=Rank.objects.get(branch__code="PPG", code="PPG-03"), status="active", effective_date=None)
         self.stock = StockLine.objects.create(category=cat("general_supplies"), org_unit=n, quantity=424242, reorder_level=1)
         self.asset = Asset.objects.create(category=cat("vehicles"), org_unit=n, identifier=f"{MARK}-VEH")
         self.rasset = Asset.objects.create(category=cat("restricted_equipment"), org_unit=n, identifier=f"{MARK}-RX")
@@ -48,14 +48,14 @@ class ScopeMatrixTests(BaseApiTest):
 
         who = lambda name, role, unit, branch=None: self.client_for(self.make_user(name, role, unit=unit, branch=branch))
         self.bari = {
-            "chief": who("b-chief", "regional_chief", "BARI"), "branch": who("b-branch", "branch_admin", "BARI", "ARMY"),
-            "unitadm": who("b-unit", "unit_admin", "BARI-ARMY-A"), "cust": who("b-cust", "logistics_custodian", "BARI-ARMY"),
-            "rcust": who("b-rcust", "restricted_custodian", "BARI-ARMY"), "trainer": who("b-trainer", "training_admin", "BARI"),
-            "officer": who("b-officer", "reporting_officer", "BARI-ARMY-A"), "ro": who("b-ro", "read_only", "BARI"),
+            "chief": who("b-chief", "regional_chief", "BARI"), "branch": who("b-branch", "branch_admin", "BARI", "PPG"),
+            "unitadm": who("b-unit", "unit_admin", "BARI-PPG-A"), "cust": who("b-cust", "logistics_custodian", "BARI-PPG"),
+            "rcust": who("b-rcust", "restricted_custodian", "BARI-PPG"), "trainer": who("b-trainer", "training_admin", "BARI"),
+            "officer": who("b-officer", "reporting_officer", "BARI-PPG-A"), "ro": who("b-ro", "read_only", "BARI"),
         }
         self.nugaal = {
-            "chief": who("n-chief", "regional_chief", "NUGAAL"), "cust": who("n-cust", "logistics_custodian", "NUGAAL-ARMY"),
-            "rcust": who("n-rcust", "restricted_custodian", "NUGAAL-ARMY"), "trainer": who("n-trainer", "training_admin", "NUGAAL"),
+            "chief": who("n-chief", "regional_chief", "NUGAAL"), "cust": who("n-cust", "logistics_custodian", "NUGAAL-PPG"),
+            "rcust": who("n-rcust", "restricted_custodian", "NUGAAL-PPG"), "trainer": who("n-trainer", "training_admin", "NUGAAL"),
         }
 
     def list_urls(self):
@@ -77,7 +77,7 @@ class ScopeMatrixTests(BaseApiTest):
 
     def mutations(self):
         p, s, a, r, t, c, b = self.person.pk, self.stock.pk, self.asset.pk, self.rasset.pk, self.record.pk, self.recon.pk, self.sub.pk
-        bari_unit = str(self.unit("BARI-ARMY-A").pk)
+        bari_unit = str(self.unit("BARI-PPG-A").pk)
         return [("patch", f"/api/v1/personnel/{p}/", {"full_name": "Hacked", "version": 1}),
                 ("post", f"/api/v1/personnel/{p}/change-status/", {"status": "retired", "version": 1}),
                 ("post", f"/api/v1/personnel/{p}/transfer/", {"org_unit": bari_unit, "version": 1}),

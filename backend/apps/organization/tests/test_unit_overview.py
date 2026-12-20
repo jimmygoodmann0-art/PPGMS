@@ -9,16 +9,16 @@ from apps.personnel.tests.test_personnel import PersonnelBase
 class OverviewTests(PersonnelBase):
     def setUp(self):
         super().setUp()
-        call_command("apply_army_structure", "--apply", stdout=open("/dev/null", "w"))
-        bari = OU.objects.get(code="BARI-ARMY")
-        self.urur = OU.objects.create(code="BARI-ARMY-URUR1", name_en="Urur 1", level="unit", parent=bari, unit_type=UnitType.objects.get(code="URUR"))
-        self.sec = OU.objects.create(code="BARI-ARMY-URUR1-OPS", name_en="Operations", level="unit", parent=self.urur)
-        self.sec2 = OU.objects.create(code="BARI-ARMY-URUR1-ADM", name_en="Admin", level="unit", parent=self.urur)
-        self.person("BARI-ARMY-URUR1", "Direct One")
-        self.person("BARI-ARMY-URUR1-OPS", "Ops One")
-        self.person("BARI-ARMY-URUR1-OPS", "Ops Two")
-        self.person("BARI-ARMY-URUR1-ADM", "Admin One")
-        gone = self.person("BARI-ARMY-URUR1-ADM", "Retired One")
+        call_command("apply_legacy_structure", "--apply", stdout=open("/dev/null", "w"))
+        bari = OU.objects.get(code="BARI-PPG")
+        self.urur = OU.objects.create(code="BARI-PPG-URUR1", name_en="Urur 1", level="unit", parent=bari, unit_type=UnitType.objects.get(code="URUR"))
+        self.sec = OU.objects.create(code="BARI-PPG-URUR1-OPS", name_en="Operations", level="unit", parent=self.urur)
+        self.sec2 = OU.objects.create(code="BARI-PPG-URUR1-ADM", name_en="Admin", level="unit", parent=self.urur)
+        self.person("BARI-PPG-URUR1", "Direct One")
+        self.person("BARI-PPG-URUR1-OPS", "Ops One")
+        self.person("BARI-PPG-URUR1-OPS", "Ops Two")
+        self.person("BARI-PPG-URUR1-ADM", "Admin One")
+        gone = self.person("BARI-PPG-URUR1-ADM", "Retired One")
         gone.status = "retired"
         gone.save()
         self.hq = self.client_for(self.make_user("hqadm", "hq_admin"))
@@ -32,15 +32,15 @@ class OverviewTests(PersonnelBase):
         s = r.json()["strength"]
         self.assertEqual((s["direct"], s["total"]), (1, 4))
         kids = {c["code"]: (c["direct"], c["total"]) for c in r.json()["children"]}
-        self.assertEqual(kids, {"BARI-ARMY-URUR1-ADM": (1, 1), "BARI-ARMY-URUR1-OPS": (2, 2)})
+        self.assertEqual(kids, {"BARI-PPG-URUR1-ADM": (1, 1), "BARI-PPG-URUR1-OPS": (2, 2)})
         self.assertEqual(s["direct"] + sum(t for _, t in kids.values()), s["total"])
 
     def test_parent_total_includes_everything_below_once(self):
-        self.assertEqual(self.get(OU.objects.get(code="BARI-ARMY")).json()["strength"]["total"], 4)
+        self.assertEqual(self.get(OU.objects.get(code="BARI-PPG")).json()["strength"]["total"], 4)
 
     def test_overview_is_audited_and_returns_a_breadcrumb(self):
         r = self.get(self.sec)
-        self.assertEqual(r.json()["breadcrumb"][-1]["code"], "BARI-ARMY-URUR1")
+        self.assertEqual(r.json()["breadcrumb"][-1]["code"], "BARI-PPG-URUR1")
         self.assertTrue(AuditEvent.objects.filter(action="org_unit.overview_view").exists())
 
     def test_a_role_that_may_not_count_people_sees_zero_and_no_names(self):

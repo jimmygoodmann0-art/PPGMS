@@ -4,7 +4,7 @@
 export type Strength = { score: 0 | 1 | 2 | 3 | 4; longEnough: boolean; tips: ("longer" | "mix" | "repeats" | "common" | "personal")[] };
 
 export const MIN_LENGTH = 12;
-const COMMON = ["password", "passw0rd", "qwerty", "letmein", "welcome", "admin", "iloveyou", "123456", "abc123", "duuje", "puntland", "army", "somalia"];
+const COMMON = ["password", "passw0rd", "qwerty", "letmein", "welcome", "admin", "iloveyou", "123456", "abc123", "duuje", "puntland", "guard", "somalia"];
 
 export function passwordStrength(password: string, personal: string[] = []): Strength {
   const tips: Strength["tips"] = [];

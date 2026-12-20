@@ -10,9 +10,9 @@ class SeedTestPersonnelTests(BaseApiTest):
         from apps.organization.models import OrganizationalUnit as OU
         from apps.personnel import services as svc
         from apps.ranks.models import Rank
-        unit = OU.objects.create(code="BARI-ARMY-REAL", name_en="Real", level="unit", parent=OU.objects.get(code="BARI-ARMY"))
+        unit = OU.objects.create(code="BARI-PPG-REAL", name_en="Real", level="unit", parent=OU.objects.get(code="BARI-PPG"))
         real = svc.create_personnel(None, full_name="Real Person", phone="", service_number="REAL-1", org_unit=unit,
-                                    rank=Rank.objects.filter(branch__code="ARMY", approval_status="approved").first(),
+                                    rank=Rank.objects.filter(branch__code="PPG", approval_status="approved").first(),
                                     status="active", effective_date=None)
 
         call_command("seed_test_personnel", count=150, verbosity=0)
@@ -22,8 +22,8 @@ class SeedTestPersonnelTests(BaseApiTest):
         self.assertGreater(len({p.rank_id for p in tst}), 10)           # many different ranks
         from apps.organization.models import OrganizationalUnit as OU
         from apps.personnel.management.commands.seed_test_personnel import REGIONS
-        regions_with_an_army_command = OU.objects.filter(code__in=[f"{r}-ARMY" for r in REGIONS]).count()
-        self.assertEqual(len({p.org_unit_id for p in tst}), regions_with_an_army_command)  # one sample unit per region
+        regions_with_an_guard_command = OU.objects.filter(code__in=[f"{r}-PPG" for r in REGIONS]).count()
+        self.assertEqual(len({p.org_unit_id for p in tst}), regions_with_an_guard_command)  # one sample unit per region
 
         from apps.personnel import profile as profile_svc
         from apps.personnel.models import PersonnelProfile
@@ -47,9 +47,9 @@ class SeedTestPersonnelTests(BaseApiTest):
     def test_from_env_zero_deletes_and_never_raises(self):
         import os
         call_command("seed_test_personnel", count=5, verbosity=0)
-        os.environ["ARMYHQ_TEST_PERSONNEL"] = "0"
+        os.environ["PPGMS_TEST_PERSONNEL"] = "0"
         try:
             call_command("seed_test_personnel", from_env=True, verbosity=0)
         finally:
-            os.environ.pop("ARMYHQ_TEST_PERSONNEL", None)
+            os.environ.pop("PPGMS_TEST_PERSONNEL", None)
         self.assertFalse(Personnel.objects.filter(service_number__startswith="TST-").exists())

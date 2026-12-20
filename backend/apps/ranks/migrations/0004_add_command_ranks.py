@@ -6,11 +6,11 @@ from apps.ranks.catalogue import apply_official_ranks
 
 def forward(apps, schema_editor):
     Branch = apps.get_model("organization", "ServiceBranch")
-    army = Branch.objects.filter(code="ARMY").first()
-    if army is None:  # fresh install: `seed_reference_data` creates the branch and then the same catalogue
+    guard = Branch.objects.filter(code="PPG").first()
+    if guard is None:  # fresh install: `seed_reference_data` creates the branch and then the same catalogue
         return
     # Idempotent: adds PA-17 (Commander of the Puntland Defense Forces) and PA-18 (President / Commander-in-Chief).
-    apply_official_ranks(apps.get_model("ranks", "Rank"), apps.get_model("personnel", "Personnel"), army, timezone.now())
+    apply_official_ranks(apps.get_model("ranks", "Rank"), apps.get_model("personnel", "Personnel"), guard, timezone.now())
 
 
 class Migration(migrations.Migration):

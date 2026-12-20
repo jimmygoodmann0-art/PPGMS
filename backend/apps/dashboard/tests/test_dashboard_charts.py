@@ -15,10 +15,10 @@ URL = "/api/v1/dashboard/"
 class DashboardChartSeries(BaseApiTest):
     def setUp(self):
         super().setUp()
-        Rank.objects.filter(branch__code="ARMY", code="PPG-03").update(approval_status="approved", name_so="x")
-        self.rank = Rank.objects.get(branch__code="ARMY", code="PPG-03")
-        self.bari = OU.objects.create(code="BARI-ARMY-A", name_en="Bari A", level="unit", parent=self.unit("BARI-ARMY"))
-        self.nugaal = OU.objects.create(code="NUGAAL-ARMY-A", name_en="Nugaal A", level="unit", parent=self.unit("NUGAAL-ARMY"))
+        Rank.objects.filter(branch__code="PPG", code="PPG-03").update(approval_status="approved", name_so="x")
+        self.rank = Rank.objects.get(branch__code="PPG", code="PPG-03")
+        self.bari = OU.objects.create(code="BARI-PPG-A", name_en="Bari A", level="unit", parent=self.unit("BARI-PPG"))
+        self.nugaal = OU.objects.create(code="NUGAAL-PPG-A", name_en="Nugaal A", level="unit", parent=self.unit("NUGAAL-PPG"))
         for i in range(7):  # 7 in Bari, 2 of them not active
             self.person(f"Bari {i}", self.bari, status="active" if i < 5 else "retired")
         for i in range(3):
@@ -46,9 +46,9 @@ class DashboardChartSeries(BaseApiTest):
         self.assertEqual(by["BARI"]["total"], 7)
 
     def test_units_outside_any_region_are_grouped_as_one_headquarters_row(self):
-        army = ServiceBranch.objects.get(code="ARMY")
-        cmd = OU.objects.create(code="T-ARMY-HQ", name_en="PPGMS", level="branch_command", parent=self.unit("HQ"), branch=army)
-        sub = OU.objects.create(code="T-ARMY-HQ-A", name_en="Directorate", level="unit", parent=cmd)
+        guard = ServiceBranch.objects.get(code="PPG")
+        cmd = OU.objects.create(code="T-PPG-HQ", name_en="PPGMS", level="branch_command", parent=self.unit("HQ"), branch=guard)
+        sub = OU.objects.create(code="T-PPG-HQ-A", name_en="Directorate", level="unit", parent=cmd)
         self.person("Hq one", sub)
         self.person("Hq two", sub)
         by = self.by_region(self.make_user("adm2", "super_admin"))

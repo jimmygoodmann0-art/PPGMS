@@ -13,11 +13,11 @@ Placeholders in **[brackets]** must be filled in by the institution. Nothing her
 ## 2. Scheduled jobs
 ```cron
 # nightly encrypted backup, then copy off-host (the copy step is yours to add)
-15 1 * * *  cd /srv/armyhq && ops/backup.sh
+15 1 * * *  cd /srv/ppgms && ops/backup.sh
 # remove expired CSV previews (personal data) and Django sessions
-30 1 * * *  cd /srv/armyhq/backend && python manage.py purge_import_batches && python manage.py clearsessions
+30 1 * * *  cd /srv/ppgms/backend && python manage.py purge_import_batches && python manage.py clearsessions
 # security counters every 5 minutes; exit code 2 means a threshold was exceeded
-*/5 * * * * cd /srv/armyhq/backend && python manage.py security_report --minutes 5 || /usr/local/bin/alert "armyhq security thresholds exceeded"
+*/5 * * * * cd /srv/ppgms/backend && python manage.py security_report --minutes 5 || /usr/local/bin/alert "ppgms security thresholds exceeded"
 ```
 
 ## 3. Backup and restore
@@ -47,7 +47,7 @@ create roles (`docs/DEPLOY_ROLLBACK.md`) → `age -d` + `pg_restore` into an emp
 | Role or account changes | audit actions `role_assignment.create`, `user.disable`, `user.reset_mfa`, `user.issue_reset_code` | notify the system owner of every grant |
 | Server errors | 5xx in proxy/app logs (each carries `X-Request-ID`) | >1% of requests for 5 min |
 | Throttling | 429 rate | sudden spike (credential stuffing) |
-| Backups | newest `armyhq-*.dump.age` age; restore-test age | backup >26 h old; restore test >100 days old |
+| Backups | newest `ppgms-*.dump.age` age; restore-test age | backup >26 h old; restore test >100 days old |
 | Capacity | DB size, disk, connections | 80% |
 | Certificates | expiry | 21 days |
 | Clock | NTP offset | >5 s (breaks TOTP and audit time) |
@@ -81,6 +81,6 @@ Notification duties, contacts and legal obligations: **[to be defined by the ins
 1. CI green on PostgreSQL (tests, `makemigrations --check`, `check --deploy`, `pip-audit`, `npm audit`, build).
 2. Fresh backup taken and restore test less than 100 days old.
 3. `ops/migration_roundtrip.sh` run on a copy of production-shaped data.
-4. Deploy, `migrate`, `seed_reference_data` and `apply_army_structure --apply` (dry run first without `--apply`), `check --deploy`.
+4. Deploy, `migrate`, `seed_reference_data` and `apply_legacy_structure --apply` (dry run first without `--apply`), `check --deploy`.
 5. Smoke test: sign in (with MFA), one screen per module, audit events appear, `/ready/` green.
 6. Tag the release; record who approved it.

@@ -15,7 +15,7 @@ class TrainingBase(BaseApiTest):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        for code, parent in (("BARI-ARMY-A", "BARI-ARMY"), ("NUGAAL-ARMY-A", "NUGAAL-ARMY")):
+        for code, parent in (("BARI-PPG-A", "BARI-PPG"), ("NUGAAL-PPG-A", "NUGAAL-PPG")):
             OU.objects.create(code=code, name_en=code, level="unit", parent=OU.objects.get(code=parent))
 
     def who(self, name, role, unit):
@@ -27,9 +27,9 @@ class TrainingBase(BaseApiTest):
     def trainer(self):
         return self.who("trainer", "training_admin", "BARI")
 
-    def person(self, name="Bari Trainee", unit="BARI-ARMY-A", status="active"):
+    def person(self, name="Bari Trainee", unit="BARI-PPG-A", status="active"):
         p = pers.create_personnel(None, full_name=name, phone="", service_number=None, org_unit=self.unit(unit),
-                                  rank=Rank.objects.get(branch__code="ARMY", code="PPG-03"), status="active", effective_date=None)
+                                  rank=Rank.objects.get(branch__code="PPG", code="PPG-03"), status="active", effective_date=None)
         if status != "active":
             Personnel.objects.filter(pk=p.pk).update(status=status)
         return p
@@ -73,7 +73,7 @@ class RecordTests(TrainingBase):
         self.assertIn("period_invalid", self.codes(self.enroll(t, p, self.course("basic_administration"), end_date="2026-02-01"), "end_date"))
 
     def test_people_outside_scope_and_unknown_people_look_identical(self):
-        far = self.person("Nugaal Person", "NUGAAL-ARMY-A")
+        far = self.person("Nugaal Person", "NUGAAL-PPG-A")
         t = self.trainer()
         a = self.enroll(t, far)
         import uuid
@@ -111,7 +111,7 @@ class RecordTests(TrainingBase):
         self.assertEqual(w.data["status"], "withdrawn")
 
     def test_scope_and_role_boundaries(self):
-        mine, far = self.person(), self.person("Nugaal Person", "NUGAAL-ARMY-A")
+        mine, far = self.person(), self.person("Nugaal Person", "NUGAAL-PPG-A")
         t, n = self.trainer(), self.who("n-trainer", "training_admin", "NUGAAL")
         rec = self.enroll(t, mine).data
         nrec = self.enroll(n, far).data
@@ -121,7 +121,7 @@ class RecordTests(TrainingBase):
         self.assertEqual(t.get(T + "records/").data["count"], 1)
         self.assertEqual(n.get(T + "records/").data["results"][0]["id"], nrec["id"])
         self.assertEqual(t.get(T + f"records/?org_unit={self.unit('NUGAAL').pk}").data["count"], 0)
-        viewer = self.who("uadm", "unit_admin", "BARI-ARMY-A")  # may view but not change
+        viewer = self.who("uadm", "unit_admin", "BARI-PPG-A")  # may view but not change
         self.assertEqual(viewer.get(f"{T}records/{rec['id']}/").status_code, 200)
         self.assertEqual(self.to(viewer, rec, "in_progress").status_code, 403)
         self.assertEqual(self.enroll(viewer, mine, start="2026-04-01").status_code, 403)
@@ -149,7 +149,7 @@ class SummaryTests(TrainingBase):
         a = self.enroll(t, self.person("A"), start="2026-03-01").data
         b = self.enroll(t, self.person("B"), start="2026-03-01").data
         self.to(t, self.to(t, b, "in_progress").data, "completed", completed_on="2026-03-05")
-        self.enroll(n, self.person("C", "NUGAAL-ARMY-A"), start="2026-04-01")
+        self.enroll(n, self.person("C", "NUGAAL-PPG-A"), start="2026-04-01")
         rows = lambda r: {(x["course"]["code"], x["region"]["code"]): x for x in r.data["rows"]}
         mine = rows(t.get(T + "summary/"))
         self.assertEqual(set(mine), {("first_aid", "BARI")})
@@ -158,5 +158,5 @@ class SummaryTests(TrainingBase):
         self.assertEqual({k[1] for k in hq}, {"BARI", "NUGAAL"})
         self.assertEqual(rows(t.get(T + "summary/?from=2026-03-15")).get(("first_aid", "BARI")), None)
         self.assertEqual(t.get(T + "summary/?from=nope").status_code, 400)
-        self.assertEqual(self.who("uadm", "unit_admin", "BARI-ARMY-A").get(T + "summary/").status_code, 403)
+        self.assertEqual(self.who("uadm", "unit_admin", "BARI-PPG-A").get(T + "summary/").status_code, 403)
         self.assertEqual(a["status"], "enrolled")

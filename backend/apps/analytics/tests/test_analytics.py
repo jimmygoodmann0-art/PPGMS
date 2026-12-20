@@ -20,10 +20,10 @@ BASE = "/api/v1/analytics/"
 class AnalyticsData(BaseApiTest):
     def setUp(self):
         super().setUp()
-        Rank.objects.filter(branch__code="ARMY", code="PPG-03").update(approval_status="approved", name_so="x")
-        self.rank = Rank.objects.get(branch__code="ARMY", code="PPG-03")
-        self.bari = OU.objects.create(code="BARI-ARMY-A", name_en="Bari A", level="unit", parent=self.unit("BARI-ARMY"))
-        self.nugaal = OU.objects.create(code="NUGAAL-ARMY-A", name_en="Nugaal A", level="unit", parent=self.unit("NUGAAL-ARMY"))
+        Rank.objects.filter(branch__code="PPG", code="PPG-03").update(approval_status="approved", name_so="x")
+        self.rank = Rank.objects.get(branch__code="PPG", code="PPG-03")
+        self.bari = OU.objects.create(code="BARI-PPG-A", name_en="Bari A", level="unit", parent=self.unit("BARI-PPG"))
+        self.nugaal = OU.objects.create(code="NUGAAL-PPG-A", name_en="Nugaal A", level="unit", parent=self.unit("NUGAAL-PPG"))
         self.bari_people = [self.person(f"Bari {i}", self.bari) for i in range(7)]
         self.nugaal_people = [self.person(f"Nugaal {i}", self.nugaal) for i in range(3)]
 

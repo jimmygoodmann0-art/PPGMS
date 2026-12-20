@@ -1,7 +1,7 @@
 """Approval queue for hierarchy-affecting actions.
 
 HQ administrators PROPOSE; the super administrator DECIDES. A proposal is validated when it is made and validated again when it
-is approved (people and units can change in between); only approval writes to live records, in one transaction, with the Army
+is approved (people and units can change in between); only approval writes to live records, in one transaction, with the Guard
 order reference carried into the personnel history and the audit log. A super administrator's own proposal is applied at once
 (`self_approved`). Actions that do not touch the hierarchy do not use this queue.
 """
@@ -492,7 +492,7 @@ def _resolve_person(actor, item):
 
 @transaction.atomic
 def propose_bulk_transfer(actor, request, *, items, order_ref, issuing_officer, order_date, org_unit=None, effective_date=None, reason=""):
-    """One Army order moving many people. Every row is checked first; if any row is wrong NOTHING is created. The requests share a
+    """One Guard order moving many people. Every row is checked first; if any row is wrong NOTHING is created. The requests share a
     batch id and are approved, rejected or withdrawn as a whole (a super administrator's own entry applies the whole batch at once)."""
     import uuid
 

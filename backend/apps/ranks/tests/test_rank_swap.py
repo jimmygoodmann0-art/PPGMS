@@ -11,8 +11,8 @@ class RankSwapTests(BaseApiTest):
     def setUp(self):
         super().setUp()
         self.admin = self.client_for(self.make_user("rankmgr", "super_admin"))
-        self.pol = {r.code: r for r in Rank.objects.filter(branch__code="ARMY")}  # Army ranks PPG-01...PPG-18, in order of precedence
-        self.army = Rank.objects.create(branch=ServiceBranch.objects.get(code="OTHER"), category="enlisted", code="X-1",
+        self.pol = {r.code: r for r in Rank.objects.filter(branch__code="PPG")}  # Guard ranks PPG-01...PPG-18, in order of precedence
+        self.guard = Rank.objects.create(branch=ServiceBranch.objects.get(code="OTHER"), category="enlisted", code="X-1",
                                         name_en="Other rank", sort_order=1)  # a rank of another branch
 
     def swap(self, c, a, b):
@@ -34,7 +34,7 @@ class RankSwapTests(BaseApiTest):
         self.assertEqual((a.sort_order, b.sort_order), (3, 4))
 
     def test_only_the_same_branch_and_two_different_ranks(self):
-        self.assertEqual(self.swap(self.admin, self.pol["PPG-03"], self.army).status_code, 409)
+        self.assertEqual(self.swap(self.admin, self.pol["PPG-03"], self.guard).status_code, 409)
         self.assertEqual(self.swap(self.admin, self.pol["PPG-03"], self.pol["PPG-03"]).status_code, 400)
 
     def test_needs_the_manage_permission(self):
@@ -46,7 +46,7 @@ class RankSwapTests(BaseApiTest):
 
         from apps.personnel import services as svc
         from apps.organization.models import OrganizationalUnit as OU
-        unit = OU.objects.get(code="BARI-ARMY")
+        unit = OU.objects.get(code="BARI-PPG")
         boss = svc.create_personnel(None, full_name="Boss One", phone="", service_number=None, org_unit=unit,
                                     rank=self.pol["PPG-04"], status="active", effective_date=date.today())
         sub = svc.create_personnel(None, full_name="Sub One", phone="", service_number=None, org_unit=unit,

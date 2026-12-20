@@ -15,9 +15,9 @@ PDF = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"
 class DeathBase(PersonnelBase):
     def setUp(self):
         super().setUp()
-        self.reporter = self._cached("rep", "unit_admin", "BARI-ARMY-A")        # may report, may not confirm
+        self.reporter = self._cached("rep", "unit_admin", "BARI-PPG-A")        # may report, may not confirm
         self.confirmer = self.manager()                                         # branch_admin: may confirm
-        self.p = self.person("BARI-ARMY-A", "Late Soldier One", rank="PPG-05")
+        self.p = self.person("BARI-PPG-A", "Late Soldier One", rank="PPG-05")
 
     def d(self, person=None, tail=""):
         return f"{URL}{(person or self.p).pk}/death/{tail}"
@@ -74,7 +74,7 @@ class DeathWorkflowTests(DeathBase):
         self.assertEqual(Personnel.objects.get(pk=self.p.pk).status, "active")
 
     def test_reporter_cannot_confirm_their_own_report(self):
-        boss = self.client_for(self.make_user("solo", "branch_admin", unit="BARI", branch="ARMY"))
+        boss = self.client_for(self.make_user("solo", "branch_admin", unit="BARI", branch="PPG"))
         self.report(c=boss)
         self.evidence(c=boss)
         self.assertEqual(self.codes(self.confirm(c=boss), "state"), ["confirmer_must_differ"])
@@ -98,7 +98,7 @@ class DeathWorkflowTests(DeathBase):
         self.assertEqual(self.codes(r, "state"), ["death_evidence_required"])
 
     def test_override_header_does_not_help_a_branch_administrator(self):
-        solo = self.client_for(self.make_user("solo2", "branch_admin", unit="BARI", branch="ARMY"))
+        solo = self.client_for(self.make_user("solo2", "branch_admin", unit="BARI", branch="PPG"))
         self.report(c=solo)
         self.evidence(c=solo)
         self.p.refresh_from_db()
@@ -113,7 +113,7 @@ class DeathWorkflowTests(DeathBase):
         self.assertEqual(self.confirm(c=self.reporter).status_code, 403)
 
     def test_full_flow_sets_died_and_keeps_everything(self):
-        acct = self.make_user("late.user", "member", unit="BARI-ARMY")
+        acct = self.make_user("late.user", "member", unit="BARI-PPG")
         Personnel.objects.filter(pk=self.p.pk).update(account=acct)
         self.assertEqual(self.report().status_code, 201)
         self.assertEqual(self.evidence().status_code, 201)
@@ -144,14 +144,14 @@ class DeathWorkflowTests(DeathBase):
         v = self.p.version
         c = self.confirmer
         self.assertEqual(self.codes(c.post(f"{URL}{self.p.pk}/change-status/", {"status": "active", "version": v}, format="json"), "status"), ["person_deceased"])
-        self.assertEqual(c.post(f"{URL}{self.p.pk}/transfer/", {"org_unit": str(self.unit("BARI-ARMY-B").pk), "version": v}, format="json").status_code, 400)
+        self.assertEqual(c.post(f"{URL}{self.p.pk}/transfer/", {"org_unit": str(self.unit("BARI-PPG-B").pk), "version": v}, format="json").status_code, 400)
         self.assertEqual(c.post(f"{URL}{self.p.pk}/change-rank/", {"rank": str(self.rank("PPG-08").pk), "version": v}, format="json").status_code, 400)
         self.assertEqual(c.patch(f"{URL}{self.p.pk}/", {"full_name": "Changed", "version": v}, format="json").status_code, 400)
         self.assertEqual(Personnel.objects.get(pk=self.p.pk).full_name, "Late Soldier One")
 
     def test_deceased_cannot_be_a_supervisor_and_no_second_death_report(self):
         self.report(); self.evidence(); self.confirm()
-        junior = self.person("BARI-ARMY-A", "Junior One", rank="PPG-02")
+        junior = self.person("BARI-PPG-A", "Junior One", rank="PPG-02")
         r = self.confirmer.patch(f"{URL}{junior.pk}/", {"version": junior.version, "supervisor": str(self.p.pk)}, format="json")
         self.assertEqual(self.codes(r, "supervisor"), ["supervisor_invalid"])
         self.assertEqual(self.codes(self.report(), "status"), ["person_deceased"])
@@ -184,18 +184,18 @@ class DeathAccessTests(DeathBase):
         self.assertEqual(self.evidence(category="identity").status_code, 403)
 
     def test_out_of_scope_officer_cannot_report_or_see(self):
-        far = self._cached("far", "unit_admin", "NUGAAL-ARMY-A")
+        far = self._cached("far", "unit_admin", "NUGAAL-PPG-A")
         self.assertEqual(far.post(self.d(tail="report/"), {"date_of_death": date.today().isoformat()}, format="json").status_code, 404)
         self.assertEqual(far.get(self.d()).status_code, 404)
 
     def test_member_cannot_report_confirm_or_see_evidence(self):
-        m = self.client_for(self.make_user("mem", "member", unit="BARI-ARMY"))
+        m = self.client_for(self.make_user("mem", "member", unit="BARI-PPG"))
         self.assertEqual(m.post(self.d(tail="report/"), {"date_of_death": date.today().isoformat()}, format="json").status_code, 403)
         self.assertEqual(m.post(self.d(tail="confirm/"), {"version": 1}, format="json").status_code, 403)
 
     def test_reader_without_death_permissions_sees_state_but_no_evidence_list(self):
         self.report(); self.evidence()
-        reader = self._cached("reader", "reporting_officer", "BARI-ARMY-A")
+        reader = self._cached("reader", "reporting_officer", "BARI-PPG-A")
         r = self.confirmer.get(self.d()).json()["results"][0]
         self.assertEqual(len(r["evidence"]), 1)
         self.assertNotIn("evidence", reader.get(self.d()).json()["results"][0])
@@ -207,7 +207,7 @@ class DeathAccessTests(DeathBase):
 
 
 class AllServicesTests(DeathBase):
-    """Statuses and the death record apply to every service's personnel (a person of the test-fixture branch stands in for the non-Army path)."""
+    """Statuses and the death record apply to every service's personnel (a person of the test-fixture branch stands in for the non-Guard path)."""
 
     def setUp(self):
         super().setUp()

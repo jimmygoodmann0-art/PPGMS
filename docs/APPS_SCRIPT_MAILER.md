@@ -11,7 +11,7 @@ function doPost(e) {
     var secret = PropertiesService.getScriptProperties().getProperty("SECRET");
     if (!secret || data.token !== secret) return out("forbidden");
     if (!data.to || !data.subject || !data.body) return out("bad request");
-    var mail = { to: data.to, subject: data.subject, body: data.body, name: "ARMY HQ" };
+    var mail = { to: data.to, subject: data.subject, body: data.body, name: "PPG HQ" };
     if (data.attachments && data.attachments.length) {  // the unit report PDF
       mail.attachments = data.attachments.map(function (a) {
         return Utilities.newBlob(Utilities.base64Decode(a.data), a.type, a.name);
@@ -26,7 +26,7 @@ function doPost(e) {
 4. Deploy -> New deployment -> type "Web app". Execute as: **Me**. Who has access: **Anyone**. Authorize when asked.
 5. Copy the Web app URL (ends in /exec).
 6. On Render set `APPS_SCRIPT_URL` = that URL and `APPS_SCRIPT_TOKEN` = the same SECRET. Remove `BREVO_API_KEY`.
-7. Set `ARMYHQ_SITE_URL` = https://armyhq-demo.onrender.com so reset emails contain a link.
+7. Set `PPGMS_SITE_URL` = https://ppgms-demo.onrender.com so reset emails contain a link.
 
 **Updating an older script:** the unit report is emailed as a PDF attachment. If you set this script up before that feature, replace its code with the version above and deploy a **new version** (Deploy -> Manage deployments -> edit -> New version), or the text arrives without the PDF.
 

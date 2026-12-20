@@ -25,7 +25,7 @@ class UserListFilterTests(PersonnelBase):
         self.c = self.client_for(self.make_user("adm", "hq_admin"))
         self.a = self.make_user("has.all", "read_only")
         verified(self.a, "a@example.org")
-        Personnel.objects.filter(pk=self.person("BARI-ARMY-A", "Has All").pk).update(account=self.a)
+        Personnel.objects.filter(pk=self.person("BARI-PPG-A", "Has All").pk).update(account=self.a)
         User.objects.filter(pk=self.a.pk).update(last_login=timezone.now())
         self.b = User.objects.create_user("bare.one", password="x", full_name="Bare One", must_change_password=True)
 

@@ -21,8 +21,8 @@ def upload(text, name="opening.csv"):
 class OpeningBase(FoodBase):
     def setUp(self):
         super().setUp()
-        self.c = OU.objects.get_or_create(code="BARI-ARMY-C", defaults={
-            "name_en": "BARI-ARMY-C", "level": "unit", "parent": OU.objects.get(code="BARI-ARMY")})[0]
+        self.c = OU.objects.get_or_create(code="BARI-PPG-C", defaults={
+            "name_en": "BARI-PPG-C", "level": "unit", "parent": OU.objects.get(code="BARI-PPG")})[0]
 
     def send(self, text, confirm=False, authority="Stock-taking certificate 1/2026", client=None, name="opening.csv", **over):
         body = {"file": upload(text, name), "authority_ref": authority}
@@ -37,18 +37,18 @@ class OpeningBase(FoodBase):
 
 class OpeningImportTests(OpeningBase):
     def test_preview_checks_the_file_and_saves_nothing(self):
-        r = self.send(HEAD + f"BARI-ARMY-A,food_rations,100,kg,{iso(60)},,B1,,,\n")
+        r = self.send(HEAD + f"BARI-PPG-A,food_rations,100,kg,{iso(60)},,B1,,,\n")
         self.assertEqual(r.status_code, 200, r.content)
         body = r.json()
         self.assertEqual((body["total"], body["valid"], body["can_commit"], body["rows"]), (1, 1, True, []))
-        self.assertEqual([(s["unit_code"], s["quantity"], s["batches"]) for s in body["stores"]], [("BARI-ARMY-A", 100, 1)])
+        self.assertEqual([(s["unit_code"], s["quantity"], s["batches"]) for s in body["stores"]], [("BARI-PPG-A", 100, 1)])
         self.assertFalse(StockLine.objects.filter(category=self.cat).exists())
         self.assertFalse(FoodBatch.objects.exists())
 
     def test_confirm_creates_one_opening_entry_per_store_with_a_batch_per_row(self):
-        text = (HEAD + f"BARI-ARMY-A,food_rations,100,kg,{iso(90)},,LATE,,,50\n"
-                f"BARI-ARMY-A,food_rations,30,kg,{iso(10)},,SOON,,,\n"
-                "BARI-ARMY-B,food_rations,\"1,200\",kg,,,,,,\n")
+        text = (HEAD + f"BARI-PPG-A,food_rations,100,kg,{iso(90)},,LATE,,,50\n"
+                f"BARI-PPG-A,food_rations,30,kg,{iso(10)},,SOON,,,\n"
+                "BARI-PPG-B,food_rations,\"1,200\",kg,,,,,,\n")
         r = self.send(text, confirm=True)
         self.assertEqual(r.status_code, 201, r.content)
         self.assertEqual(r.json(), {"rows": 3, "stores": 2, "quantity": 1330})
@@ -66,12 +66,12 @@ class OpeningImportTests(OpeningBase):
         self.assertEqual(AuditEvent.objects.filter(action="food.opening_balance").count(), 2)
 
     def test_opening_batches_are_used_earliest_expiry_first(self):
-        self.send(HEAD + f"BARI-ARMY-A,food_rations,100,kg,{iso(90)},,LATE,,,\nBARI-ARMY-A,food_rations,30,kg,{iso(10)},,SOON,,,\n", confirm=True)
+        self.send(HEAD + f"BARI-PPG-A,food_rations,100,kg,{iso(90)},,LATE,,,\nBARI-PPG-A,food_rations,30,kg,{iso(10)},,SOON,,,\n", confirm=True)
         self.assertEqual(self.issue(40).status_code, 201)
         self.assertEqual({b.batch_ref: b.remaining for b in FoodBatch.objects.all()}, {"SOON": 0, "LATE": 90})
 
     def test_one_bad_row_means_nothing_is_saved(self):
-        text = HEAD + "BARI-ARMY-A,food_rations,100,kg,,,,,,\nNO-SUCH-UNIT,food_rations,5,kg,,,,,,\n"
+        text = HEAD + "BARI-PPG-A,food_rations,100,kg,,,,,,\nNO-SUCH-UNIT,food_rations,5,kg,,,,,,\n"
         r = self.send(text, confirm=True)
         self.assertEqual(r.status_code, 409)
         self.assertEqual(r.json()["code"], "import_has_errors")
@@ -81,12 +81,12 @@ class OpeningImportTests(OpeningBase):
 
     def test_row_problems_are_reported_by_row_number(self):
         text = (HEAD
-                + "BARI-ARMY-A,general_supplies,5,kg,,,,,,\n"            # row 2: not a food category
-                + "BARI-ARMY-A,food_rations,0,kg,,,,,,\n"                 # row 3: quantity
-                + "BARI-ARMY-A,food_rations,12.5,kg,,,,,,\n"              # row 4: not a whole number
-                + "BARI-ARMY-A,food_rations,5,kg,31/12/2026,,,,,\n"       # row 5: date must be yyyy-mm-dd
-                + f"BARI-ARMY-A,food_rations,5,kg,{iso(1)},{iso(5)},,,,\n"  # row 6: expires before delivery
-                + "BARI-ARMY-A,food_rations,5,kg,,,,Nobody Ltd,,\n"       # row 7: unknown supplier
+                + "BARI-PPG-A,general_supplies,5,kg,,,,,,\n"            # row 2: not a food category
+                + "BARI-PPG-A,food_rations,0,kg,,,,,,\n"                 # row 3: quantity
+                + "BARI-PPG-A,food_rations,12.5,kg,,,,,,\n"              # row 4: not a whole number
+                + "BARI-PPG-A,food_rations,5,kg,31/12/2026,,,,,\n"       # row 5: date must be yyyy-mm-dd
+                + f"BARI-PPG-A,food_rations,5,kg,{iso(1)},{iso(5)},,,,\n"  # row 6: expires before delivery
+                + "BARI-PPG-A,food_rations,5,kg,,,,Nobody Ltd,,\n"       # row 7: unknown supplier
                 )
         r = self.send(text)
         problems = {p["row"]: p["errors"] for p in r.json()["rows"]}
@@ -101,35 +101,35 @@ class OpeningImportTests(OpeningBase):
         self.assertEqual(problems[7], ["supplier_unknown"])
 
     def test_unit_of_measure_must_agree_within_a_store(self):
-        r = self.send(HEAD + "BARI-ARMY-A,food_rations,5,kg,,,,,,\nBARI-ARMY-A,food_rations,5,tonnes,,,,,,\n")
+        r = self.send(HEAD + "BARI-PPG-A,food_rations,5,kg,,,,,,\nBARI-PPG-A,food_rations,5,tonnes,,,,,,\n")
         self.assertEqual(r.json()["rows"], [{"row": 3, "errors": ["uom_mismatch"]}])
 
     def test_the_same_row_twice_is_refused(self):
-        row = f"BARI-ARMY-A,food_rations,5,kg,{iso(30)},,B1,,,\n"
+        row = f"BARI-PPG-A,food_rations,5,kg,{iso(30)},,B1,,,\n"
         self.assertEqual(self.send(HEAD + row + row).json()["rows"], [{"row": 3, "errors": ["duplicate_batch_row"]}])
 
     def test_a_store_with_stock_movements_cannot_be_given_an_opening_balance(self):
         self.receive(qty=10)
-        r = self.send(HEAD + "BARI-ARMY-A,food_rations,5,kg,,,,,,\n", confirm=True)
+        r = self.send(HEAD + "BARI-PPG-A,food_rations,5,kg,,,,,,\n", confirm=True)
         self.assertEqual((r.status_code, r.json()["rows"]), (409, [{"row": 2, "errors": ["store_has_movements"]}]))
         self.assertEqual(self.qty(self.a), 10)
 
     def test_the_same_file_cannot_be_imported_twice(self):
-        text = HEAD + "BARI-ARMY-A,food_rations,5,kg,,,,,,\n"
+        text = HEAD + "BARI-PPG-A,food_rations,5,kg,,,,,,\n"
         self.assertEqual(self.send(text, confirm=True).status_code, 201)
         r = self.send(text, confirm=True)
         self.assertEqual((r.status_code, r.json()["rows"][0]["errors"]), (409, ["store_has_movements"]))
         self.assertEqual(self.qty(self.a), 5)
 
     def test_supplier_is_matched_by_name_and_must_be_active(self):
-        ok = self.send(HEAD + "BARI-ARMY-A,food_rations,5,kg,,,,test supplier,,\n")
+        ok = self.send(HEAD + "BARI-PPG-A,food_rations,5,kg,,,,test supplier,,\n")
         self.assertEqual(ok.json()["can_commit"], True)
         self.hq.patch(f"/api/v1/logistics/suppliers/{self.supplier['id']}/", {"active": False, "version": self.supplier["version"]}, format="json")
-        r = self.send(HEAD + "BARI-ARMY-A,food_rations,5,kg,,,,Test Supplier,,\n")
+        r = self.send(HEAD + "BARI-PPG-A,food_rations,5,kg,,,,Test Supplier,,\n")
         self.assertEqual(r.json()["rows"], [{"row": 2, "errors": ["supplier_inactive"]}])
 
     def test_a_date_already_past_is_accepted_for_stock_on_the_shelf(self):
-        r = self.send(HEAD + f"BARI-ARMY-A,food_rations,5,kg,{iso(-20)},,,,,\n", confirm=True)
+        r = self.send(HEAD + f"BARI-PPG-A,food_rations,5,kg,{iso(-20)},,,,,\n", confirm=True)
         self.assertEqual(r.status_code, 201, r.content)
         expired = [w for w in self.hq.get("/api/v1/logistics/food/warnings/").json()["expiring"] if w["expired"]]
         self.assertEqual(len(expired), 1)
@@ -139,11 +139,11 @@ class OpeningImportTests(OpeningBase):
         self.assertEqual(self.codes(self.send("unit_code,quantity\nA,1\n"), "file"), ["file_columns_invalid"])
         self.assertEqual(self.codes(self.send(HEAD + "A,B,1,,,,,,,\n", name="x.txt"), "file"), ["food_file_type_invalid"])
         self.assertEqual(self.codes(self.hq.post(OPEN, {"authority_ref": "x"}, format="multipart"), "file"), ["file_required"])
-        r = self.send(HEAD + "BARI-ARMY-A,food_rations,5,kg,,,,,,\n", authority="")
+        r = self.send(HEAD + "BARI-PPG-A,food_rations,5,kg,,,,,,\n", authority="")
         self.assertEqual(self.codes(r, "authority_ref"), ["authority_required"])
 
     def test_semicolon_separated_files_from_regional_excel_settings_work(self):
-        text = HEAD.replace(",", ";") + "BARI-ARMY-A;food_rations;5;kg;;;;;;\n"
+        text = HEAD.replace(",", ";") + "BARI-PPG-A;food_rations;5;kg;;;;;;\n"
         r = self.send(text)
         self.assertEqual((r.json()["valid"], r.json()["can_commit"]), (1, True))
 
@@ -154,7 +154,7 @@ class OpeningImportTests(OpeningBase):
         wb = Workbook()
         ws = wb.active
         ws.append(["unit_code", "category_code", "quantity", "expires_on"])
-        ws.append(["BARI-ARMY-A", "food_rations", 100.0, datetime.datetime.combine(datetime.date.today() + datetime.timedelta(days=30), datetime.time())])
+        ws.append(["BARI-PPG-A", "food_rations", 100.0, datetime.datetime.combine(datetime.date.today() + datetime.timedelta(days=30), datetime.time())])
         buf = io.BytesIO()
         wb.save(buf)
         f = SimpleUploadedFile("opening.xlsx", buf.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
@@ -164,7 +164,7 @@ class OpeningImportTests(OpeningBase):
 
     def test_only_people_who_manage_food_can_import(self):
         c = self.client_for(self.make_user("repopen", "hq_reporting"))
-        self.assertEqual(self.send(HEAD + "BARI-ARMY-A,food_rations,5,kg,,,,,,\n", client=c).status_code, 403)
+        self.assertEqual(self.send(HEAD + "BARI-PPG-A,food_rations,5,kg,,,,,,\n", client=c).status_code, 403)
 
 
 class BulkTransferTests(OpeningBase):

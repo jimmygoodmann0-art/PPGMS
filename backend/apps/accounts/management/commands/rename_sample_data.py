@@ -2,7 +2,7 @@
 
 Older databases hold rows created by the sample seed under the old labels:
 
-  units        <REGION>-ARMY-DEMO-A            -> <REGION>-ARMY-SAMPLE-A
+  units        <REGION>-PPG-DEMO-A            -> <REGION>-PPG-SAMPLE-A
   people       service number DEMO-0001        -> SAMPLE-0001, and the name "Demo Person NN" -> "Sample Person NN"
   assets       identifier DEMO-...             -> SAMPLE-... (and "Synthetic demo ..." descriptions, "Demo rifle" etc. makes)
   custody      authority reference "Demo order ..." -> "Sample order ..."

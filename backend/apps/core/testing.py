@@ -16,9 +16,9 @@ PASSWORD = "Correct-Horse-Battery-9"
 class BaseApiTest(APITestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed_reference_data", "--with-army-regions", verbosity=0)
+        call_command("seed_reference_data", "--with-test-regions", verbosity=0)
         # Test-only fixture: a second service branch with one command per region, so the branch-scoping rules can be
-        # exercised. It is not part of the seeded system, which is Army only.
+        # exercised. It is not part of the seeded system, which is Guard only.
         other = ServiceBranch.objects.get_or_create(code="OTHER", defaults={"name_en": "Other branch (test fixture)"})[0]
         for region in OrganizationalUnit.objects.filter(level=OrganizationalUnit.Level.REGION):
             OrganizationalUnit.objects.get_or_create(

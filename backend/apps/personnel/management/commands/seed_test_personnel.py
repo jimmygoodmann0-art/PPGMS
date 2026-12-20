@@ -5,11 +5,11 @@
   python manage.py seed_test_personnel --from-env      used at container start, see below
 
 On Render (no shell on the free plan) the start command runs `--from-env`, driven by ONE environment variable:
-  ARMYHQ_TEST_PERSONNEL=150   -> make sure 150 test Army people exist
+  PPGMS_TEST_PERSONNEL=150   -> make sure 150 test Guard people exist
   unset / 0                   -> delete all test people
 
 Test people are identified ONLY by the service-number prefix "TST-", so real records are never touched.
-Army test people are TST-0001...
+Guard test people are TST-0001...
 Names are common Somali given names with father/grandfather names; no two test people share a name.
 Each person also gets a complete identity profile (blood type, gender, date of birth, enlistment date, home district,
 emergency contact, a weapon ID for about 3 in 4, and a neutral placeholder portrait).
@@ -71,11 +71,11 @@ def _candidates(n, seed=20260):
 def _units():
     units = []
     for r in REGIONS:
-        cmd = OU.objects.filter(code=f"{r}-ARMY").first()
+        cmd = OU.objects.filter(code=f"{r}-PPG").first()
         if not cmd:
             continue
-        unit = OU.objects.filter(code=f"{r}-ARMY-SAMPLE-A").first() or OU.objects.create(
-            code=f"{r}-ARMY-SAMPLE-A", name_en="Synthetic Unit A", name_so="Cutubka Tijaabada A",
+        unit = OU.objects.filter(code=f"{r}-PPG-SAMPLE-A").first() or OU.objects.create(
+            code=f"{r}-PPG-SAMPLE-A", name_en="Synthetic Unit A", name_so="Cutubka Tijaabada A",
             level=OU.Level.UNIT, parent=cmd)
         units.append(unit)
     return units
@@ -127,10 +127,10 @@ def fill_profiles():
 
 def add_test_personnel(count):
     units = _units()
-    ranks = list(Rank.objects.filter(branch__code="ARMY", approval_status=Rank.Approval.APPROVED, active=True)
+    ranks = list(Rank.objects.filter(branch__code="PPG", approval_status=Rank.Approval.APPROVED, active=True)
                  .order_by("sort_order")[:16])
     if not units or not ranks:
-        raise CommandError("Reference data missing (regional Army commands or approved ranks). Run seed_reference_data first.")
+        raise CommandError("Reference data missing (regional Guard commands or approved ranks). Run seed_reference_data first.")
     have = set(Personnel.objects.filter(service_number__startswith=PREFIX).values_list("service_number", flat=True))
     taken = set(Personnel.objects.values_list("name_key", flat=True))
     names = _candidates(count + 400)  # spare names in case a real person already has one
@@ -196,13 +196,13 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         g = parser.add_mutually_exclusive_group()
-        g.add_argument("--count", type=int, help="make sure this many Army test people exist (max 1000)")
+        g.add_argument("--count", type=int, help="make sure this many Guard test people exist (max 1000)")
         g.add_argument("--delete", action="store_true", help="delete ALL test people")
-        g.add_argument("--from-env", action="store_true", help="use ARMYHQ_TEST_PERSONNEL (0/unset = delete all)")
+        g.add_argument("--from-env", action="store_true", help="use PPGMS_TEST_PERSONNEL (0/unset = delete all)")
 
     def handle(self, *args, **opts):
         if opts["from_env"]:
-            raw = os.environ.get("ARMYHQ_TEST_PERSONNEL", "0").strip()
+            raw = os.environ.get("PPGMS_TEST_PERSONNEL", "0").strip()
             try:  # start-up must never fail because of test data
                 n = max(0, min(int(raw or 0), 1000))
                 if n:

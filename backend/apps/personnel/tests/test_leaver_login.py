@@ -10,7 +10,7 @@ from .test_personnel import URL, PersonnelBase
 
 class DirectStatusChangeTests(PersonnelBase):
     def linked(self, name="Soldier Login", username="sol.login", role="read_only", unit="HQ"):
-        person = self.person("BARI-ARMY-A", name)
+        person = self.person("BARI-PPG-A", name)
         user = self.make_user(username, role, unit=unit)
         Personnel.objects.filter(pk=person.pk).update(account=user)
         return Personnel.objects.get(pk=person.pk), user
@@ -43,7 +43,7 @@ class DirectStatusChangeTests(PersonnelBase):
         self.assertFalse(AuditEvent.objects.filter(action="personnel.account_closed").exists())
 
     def test_person_without_a_login_is_unaffected(self):
-        person = self.person("BARI-ARMY-A", "No Login")
+        person = self.person("BARI-PPG-A", "No Login")
         self.assertEqual(self.change(person, "retired").status_code, 200)
         self.assertFalse(AuditEvent.objects.filter(action__startswith="personnel.account_clos").exists())
 

@@ -28,13 +28,13 @@ class StockConcurrencyTests(APITransactionTestCase):
         return c
 
     def test_parallel_issues_never_overdraw_the_balance(self):
-        call_command("seed_reference_data", "--with-army-regions", verbosity=0)
+        call_command("seed_reference_data", "--with-test-regions", verbosity=0)
         InventoryCategory.objects.all().update(approval_status="approved")
-        unit = OU.objects.create(code="BARI-ARMY-A", name_en="A", level="unit", parent=OU.objects.get(code="BARI-ARMY"))
+        unit = OU.objects.create(code="BARI-PPG-A", name_en="A", level="unit", parent=OU.objects.get(code="BARI-PPG"))
         clients = []
         for i in range(2):
             u = User.objects.create_user(f"cust{i}", password=PASSWORD, full_name="C")
-            RoleAssignment.objects.create(user=u, role=Role.objects.get(code="logistics_custodian"), org_unit=OU.objects.get(code="BARI-ARMY"))
+            RoleAssignment.objects.create(user=u, role=Role.objects.get(code="logistics_custodian"), org_unit=OU.objects.get(code="BARI-PPG"))
             clients.append(self.client_for(User.objects.get(pk=u.pk)))
         line = StockLine.objects.create(category=InventoryCategory.objects.get(code="general_supplies"), org_unit=unit, quantity=10)
         url = f"/api/v1/logistics/stock/{line.pk}/transactions/"

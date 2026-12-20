@@ -21,10 +21,10 @@ from apps.ranks.models import Rank
 class PpgSeedTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed_reference_data", verbosity=0)  # no --with-army-regions: this is the real deployment seed
+        call_command("seed_reference_data", verbosity=0)  # no --with-test-regions: this is the real deployment seed
 
     def test_identity(self):
-        b = ServiceBranch.objects.get(code="ARMY")  # internal key
+        b = ServiceBranch.objects.get(code="PPG")  # internal key
         self.assertEqual((b.name_en, b.name_so), ("Puntland Presidential Guard", "Ciidanka Madaxtooyada Puntland"))
         cmd = OU.objects.get(code="PPG")
         self.assertEqual((cmd.name_en, cmd.name_so), ("Puntland Presidential Guard", "Ciidanka Madaxtooyada Puntland"))
@@ -38,7 +38,7 @@ class PpgSeedTests(TestCase):
         self.assertEqual(OU.objects.get(code="PPG-GAROWE").parent.code, "PPG")
         self.assertFalse(OU.objects.filter(level="region").exists())
         for code, parent in (("PPG-HORIN-ESCORT-K1", "PPG-HORIN-ESCORT"), ("PPG-HORIN-RESERVE-K1", "PPG-HORIN-RESERVE")):
-            koox = OU.objects.get(code=code)  # one Koox per Horin, Army unit type
+            koox = OU.objects.get(code=code)  # one Koox per Horin, Guard unit type
             self.assertEqual((koox.unit_type.code, koox.parent.code), ("KOOX", parent))
         self.assertEqual(OU.objects.filter(unit_type__code="HORIN").count(), 2)
 
@@ -140,9 +140,9 @@ class PpgSeedTests(TestCase):
         self.assertTrue(AuditEvent.objects.filter(action="org.ppg_structure_applied").exists())
 
     def test_administrator_edited_branch_name_is_kept(self):
-        ServiceBranch.objects.filter(code="ARMY").update(name_en="Edited by an administrator")
+        ServiceBranch.objects.filter(code="PPG").update(name_en="Edited by an administrator")
         call_command("apply_ppg_structure", "--apply", verbosity=0)
-        self.assertEqual(ServiceBranch.objects.get(code="ARMY").name_en, "Edited by an administrator")
+        self.assertEqual(ServiceBranch.objects.get(code="PPG").name_en, "Edited by an administrator")
 
 
 class CommanderDeputyTests(PersonnelBase):
@@ -276,8 +276,8 @@ class HorinToolsTests(PersonnelBase):
 
     def test_only_guard_horin_are_valid_targets_and_sources(self):
         p = self.person("Res Three", self.reserve)
-        self.assertEqual(self.move([p], self.unit("BARI-ARMY-A")).status_code, 400)  # not a Guard Horin
-        outsider = svc.create_personnel(None, full_name="Outsider", phone="", service_number=None, org_unit=self.unit("BARI-ARMY-A"),
+        self.assertEqual(self.move([p], self.unit("BARI-PPG-A")).status_code, 400)  # not a Guard Horin
+        outsider = svc.create_personnel(None, full_name="Outsider", phone="", service_number=None, org_unit=self.unit("BARI-PPG-A"),
                                         rank=self.rank("PPG-03"), status="active", effective_date=None)
         self.assertEqual(self.move([outsider], self.escort).status_code, 400)  # not currently in a Guard Horin
         self.assertEqual(self.c.post("/api/v1/personnel/horin-move/", {"personnel": ["nope"], "org_unit": "x", "reason": "r"},

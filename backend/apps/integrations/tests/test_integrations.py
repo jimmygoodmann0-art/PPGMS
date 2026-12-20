@@ -27,10 +27,10 @@ class IntegrationBase(BaseApiTest):
         # These tests exercise the feature itself, so the test database lets hq_admin manage clients. The permission check for
         # roles that must not manage them is covered by test_only_permitted_users_can_list and test_nobody_can_grant_access_they_do_not_hold.
         Role.objects.get(code="hq_admin").permissions.add(*Permission.objects.filter(code__in=["integrations.view", "integrations.manage"]))
-        Rank.objects.filter(branch__code="ARMY", code="PPG-03").update(approval_status="approved", name_so="x")
-        self.rank = Rank.objects.get(branch__code="ARMY", code="PPG-03")
-        self.bari = OU.objects.create(code="BARI-ARMY-A", name_en="Bari A", level="unit", parent=self.unit("BARI-ARMY"))
-        self.nugaal = OU.objects.create(code="NUGAAL-ARMY-A", name_en="Nugaal A", level="unit", parent=self.unit("NUGAAL-ARMY"))
+        Rank.objects.filter(branch__code="PPG", code="PPG-03").update(approval_status="approved", name_so="x")
+        self.rank = Rank.objects.get(branch__code="PPG", code="PPG-03")
+        self.bari = OU.objects.create(code="BARI-PPG-A", name_en="Bari A", level="unit", parent=self.unit("BARI-PPG"))
+        self.nugaal = OU.objects.create(code="NUGAAL-PPG-A", name_en="Nugaal A", level="unit", parent=self.unit("NUGAAL-PPG"))
         for i in range(7):
             self.person(f"Bari {i}", self.bari)
         for i in range(2):

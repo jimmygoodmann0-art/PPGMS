@@ -24,7 +24,7 @@ from apps.core.mailer import send_background
 
 from .models import AlertLog, AlertPreference
 
-log = logging.getLogger("armyhq.alerts")
+log = logging.getLogger("ppgms.alerts")
 
 # kind -> (permission needed over the unit, title shown on the Account page)
 KINDS = {

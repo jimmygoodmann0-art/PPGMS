@@ -10,7 +10,7 @@ URL = "/api/v1/organization/units/suggest/"
 class SuggestionTests(BaseApiTest):
     def setUp(self):
         super().setUp()
-        call_command("apply_army_structure", "--apply", verbosity=0)
+        call_command("apply_legacy_structure", "--apply", verbosity=0)
         self.client_hq = self.client_for(self.make_user("sug_hq", "hq_reporting"))
         self.bari = self.unit("BARI")
 
@@ -24,39 +24,39 @@ class SuggestionTests(BaseApiTest):
         r = self.get(specialty="medical", under=str(self.bari.pk))
         self.assertEqual(r.status_code, 200)
         codes = self.codes(r)
-        self.assertIn("BARI-ARMY-HEALTH", codes)
-        self.assertNotIn("BARI-ARMY", codes)       # the regional command is a general unit
-        self.assertNotIn("BARI-ARMY-G1", codes)    # so is a Guuto
-        self.assertNotIn("BARI-ARMY-FIN", codes)   # and another trade's unit
+        self.assertIn("BARI-PPG-HEALTH", codes)
+        self.assertNotIn("BARI-PPG", codes)       # the regional command is a general unit
+        self.assertNotIn("BARI-PPG-G1", codes)    # so is a Guuto
+        self.assertNotIn("BARI-PPG-FIN", codes)   # and another trade's unit
         functions, _ = hints.unit_functions()
         for u in r.data["suggestions"]:
             self.assertEqual(functions[self.unit(u["code"]).pk], "medical", u["code"])
 
     def test_a_finance_clerk_is_suggested_the_finance_department(self):
         codes = self.codes(self.get(specialty="finance", under=str(self.bari.pk)))
-        self.assertIn("BARI-ARMY-FIN", codes)
-        self.assertNotIn("BARI-ARMY-HEALTH", codes)
+        self.assertIn("BARI-PPG-FIN", codes)
+        self.assertNotIn("BARI-PPG-HEALTH", codes)
 
     def test_infantry_are_suggested_line_units_and_not_specialist_units(self):
         codes = self.codes(self.get(specialty="infantry", under=str(self.bari.pk)))
-        self.assertIn("BARI-ARMY-G1", codes)
-        self.assertNotIn("BARI-ARMY-HEALTH", codes)
-        self.assertNotIn("BARI-ARMY-FIN", codes)
+        self.assertIn("BARI-PPG-G1", codes)
+        self.assertNotIn("BARI-PPG-HEALTH", codes)
+        self.assertNotIn("BARI-PPG-FIN", codes)
 
     def test_a_chosen_unit_is_judged(self):
         def chosen(code, specialty):
             return self.get(specialty=specialty, unit=str(self.unit(code).pk)).data["chosen"]["fit"]
-        self.assertEqual(chosen("BARI-ARMY-HEALTH", "medical"), "match")
-        self.assertEqual(chosen("BARI-ARMY-HEALTH", "infantry"), "mismatch")   # a medical unit is not for a soldier
-        self.assertEqual(chosen("BARI-ARMY-FIN", "medical"), "mismatch")
-        self.assertEqual(chosen("BARI-ARMY", "medical"), "general")            # a general unit is not a medical unit
-        self.assertEqual(chosen("BARI-ARMY-G1", "infantry"), "match")
+        self.assertEqual(chosen("BARI-PPG-HEALTH", "medical"), "match")
+        self.assertEqual(chosen("BARI-PPG-HEALTH", "infantry"), "mismatch")   # a medical unit is not for a soldier
+        self.assertEqual(chosen("BARI-PPG-FIN", "medical"), "mismatch")
+        self.assertEqual(chosen("BARI-PPG", "medical"), "general")            # a general unit is not a medical unit
+        self.assertEqual(chosen("BARI-PPG-G1", "infantry"), "match")
 
     def test_units_below_a_specialist_unit_inherit_its_function(self):
         functions, _ = hints.unit_functions()
-        child = self.unit("BARI-ARMY-HEALTH")
+        child = self.unit("BARI-PPG-HEALTH")
         from apps.organization.models import OrganizationalUnit as OU
-        sub = OU.objects.create(code="BARI-ARMY-HEALTH-WARD", name_en="Ward 1", level="unit", parent=child, branch=child.branch)
+        sub = OU.objects.create(code="BARI-PPG-HEALTH-WARD", name_en="Ward 1", level="unit", parent=child, branch=child.branch)
         self.assertEqual(hints.unit_functions()[0][sub.pk], "medical")
         self.assertEqual(functions[child.pk], "medical")
 

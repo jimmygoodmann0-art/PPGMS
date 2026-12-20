@@ -15,10 +15,10 @@ class AmmoBase(PersonnelBase):
         super().setUp()
         InventoryCategory.objects.filter(code="ammunition").update(approval_status="approved")
         self.cat = InventoryCategory.objects.get(code="ammunition")
-        self.unit_a = self.unit("BARI-ARMY-A")
+        self.unit_a = self.unit("BARI-PPG-A")
         self.line = StockLine.objects.create(category=self.cat, org_unit=self.unit_a, uom="rounds")
-        self.store = self.client_for(self.make_user("storekeeper", "restricted_custodian", unit="BARI-ARMY-A"))   # manage + restricted + reconcile
-        self.armourer = self.client_for(self.make_user("armourer", "weapons_custodian", unit="BARI-ARMY-A"))      # manage + restricted, no reconcile
+        self.store = self.client_for(self.make_user("storekeeper", "restricted_custodian", unit="BARI-PPG-A"))   # manage + restricted + reconcile
+        self.armourer = self.client_for(self.make_user("armourer", "weapons_custodian", unit="BARI-PPG-A"))      # manage + restricted, no reconcile
 
     def move(self, kind, quantity, c=None, line=None, **kw):
         return (c or self.store).post(f"{AM}{(line or self.line).pk}/movement/", {"kind": kind, "quantity": quantity, **kw}, format="json")
@@ -137,7 +137,7 @@ class AdjustmentTests(AmmoBase):
 class AccessTests(AmmoBase):
     def test_only_authorized_users_can_see_or_post(self):
         self.stock()
-        for user in (self.make_user("uadm", "unit_admin", unit="BARI-ARMY-A"), self.make_user("mem", "member", unit="BARI-ARMY")):
+        for user in (self.make_user("uadm", "unit_admin", unit="BARI-PPG-A"), self.make_user("mem", "member", unit="BARI-PPG")):
             c = self.client_for(user)
             self.assertEqual(c.get(AM).status_code, 403, user.username)
             self.assertEqual(self.move("receive", 5, c=c, external_ref="Z").status_code, 403, user.username)
@@ -145,7 +145,7 @@ class AccessTests(AmmoBase):
 
     def test_a_unit_commander_can_read_but_not_post(self):
         self.stock()
-        cmdr = self.client_for(self.make_user("cmdr", "unit_commander", unit="BARI-ARMY-A"))
+        cmdr = self.client_for(self.make_user("cmdr", "unit_commander", unit="BARI-PPG-A"))
         self.assertEqual(cmdr.get(f"{AM}{self.line.pk}/statement/").status_code, 200)
         self.assertEqual(self.move("issue", 5, c=cmdr, external_ref="Q1").status_code, 403)
 
@@ -156,7 +156,7 @@ class AccessTests(AmmoBase):
         self.assertEqual(self.bal(), 1000)
 
     def test_scope_limits_other_units(self):
-        far = self.client_for(self.make_user("far", "restricted_custodian", unit="NUGAAL-ARMY-A"))
+        far = self.client_for(self.make_user("far", "restricted_custodian", unit="NUGAAL-PPG-A"))
         self.assertEqual(far.get(f"{AM}{self.line.pk}/statement/").status_code, 404)
         self.assertEqual(self.move("receive", 5, c=far, external_ref="F1").status_code, 404)
 
@@ -197,7 +197,7 @@ class StatementTests(AmmoBase):
         self.stock(1000)
         self.move("receive", 200, external_ref="R1"); self.move("issue", 300, external_ref="I1"); self.move("return", 50, external_ref="RT1")
         self.move("expenditure", 100, reason="Range"); self.move("loss", 10, reason="Lost", authority_ref="B1")
-        cmdr = self.make_user("cmdr2", "unit_commander", unit="BARI-ARMY-A")
+        cmdr = self.make_user("cmdr2", "unit_commander", unit="BARI-PPG-A")
         today = date.today()
         f = compute_figures(cmdr, self.unit_a, today, today)
         parts = (f["ammo_balance_start"] + f["ammo_opening_recorded"] + f["ammo_received"] + f["ammo_returned"] + f["ammo_adjusted_up"]

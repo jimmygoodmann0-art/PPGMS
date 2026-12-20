@@ -16,8 +16,8 @@ class TaskBase(PersonnelBase):
     def setUp(self):
         super().setUp()
         self.hq = self.client_for(self.make_user("hqtask", "hq_admin"))
-        self.unit_a = self.unit("BARI-ARMY-A")
-        self.p1 = self.person("BARI-ARMY-A", "Task Person", service_number="T-1")
+        self.unit_a = self.unit("BARI-PPG-A")
+        self.p1 = self.person("BARI-PPG-A", "Task Person", service_number="T-1")
 
     def body(self, **over):
         d = {"org_unit": str(self.unit_a.pk), "title": "Prepare roster", "description": "Monthly duty roster",
@@ -48,7 +48,7 @@ class CreateTests(TaskBase):
         self.assertEqual(self.make(org_unit="not-a-uuid").status_code, 400)
 
     def test_responsible_must_serve_in_the_unit_or_below(self):
-        outsider = self.person("BARI-ARMY-B", "Elsewhere")
+        outsider = self.person("BARI-PPG-B", "Elsewhere")
         r = self.make(responsible=str(outsider.pk))
         self.assertEqual((r.status_code, self.codes(r, "responsible")), (400, ["responsible_not_in_unit"]))
 
@@ -112,7 +112,7 @@ class LifecycleTests(TaskBase):
 
 class MembersTests(TaskBase):
     def test_members_lists_only_people_in_the_unit_with_narrow_fields(self):
-        other = self.person("BARI-ARMY-B", "Other Unit")
+        other = self.person("BARI-PPG-B", "Other Unit")
         r = self.hq.get(f"{T}members/", {"org_unit": str(self.unit_a.pk)})
         self.assertEqual(r.status_code, 200, r.content)
         ids = [x["id"] for x in r.json()["results"]]

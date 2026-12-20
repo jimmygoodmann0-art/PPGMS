@@ -18,7 +18,7 @@ class WorkflowBase(BaseApiTest):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        for code, parent in (("BARI-ARMY-A", "BARI-ARMY"), ("BARI-ARMY-B", "BARI-ARMY"), ("NUGAAL-ARMY-A", "NUGAAL-ARMY")):
+        for code, parent in (("BARI-PPG-A", "BARI-PPG"), ("BARI-PPG-B", "BARI-PPG"), ("NUGAAL-PPG-A", "NUGAAL-PPG")):
             OU.objects.create(code=code, name_en=code, level="unit", parent=OU.objects.get(code=parent))
 
     def who(self, name, role, unit, branch=None):
@@ -27,7 +27,7 @@ class WorkflowBase(BaseApiTest):
             cache[name] = self.client_for(self.make_user(name, role, unit=unit, branch=branch))
         return cache[name]
 
-    def officer(self, name="officer", unit="BARI-ARMY-A"):
+    def officer(self, name="officer", unit="BARI-PPG-A"):
         return self.who(name, "reporting_officer", unit)
 
     def reviewer(self, name="rev-bari", region="BARI"):
@@ -39,7 +39,7 @@ class WorkflowBase(BaseApiTest):
     def rtype(self, code="monthly_admin_report"):
         return ReportType.objects.get(code=code)
 
-    def new(self, client, unit="BARI-ARMY-A", code="monthly_admin_report", **kw):
+    def new(self, client, unit="BARI-PPG-A", code="monthly_admin_report", **kw):
         body = {"report_type": str(self.rtype(code).pk), "org_unit": str(self.unit(unit).pk), "title": "May report",
                 "period_start": "2026-05-01", "period_end": "2026-05-31", "figures": dict(FIG)}
         if code != "monthly_admin_report":
@@ -50,7 +50,7 @@ class WorkflowBase(BaseApiTest):
     def act(self, client, sub, name, **extra):
         return client.post(f"{URL}{sub['id']}/{name}/", {"version": sub["version"], **extra}, format="json")
 
-    def approved(self, officer, reviewer, unit="BARI-ARMY-A", figures=None, **kw):
+    def approved(self, officer, reviewer, unit="BARI-PPG-A", figures=None, **kw):
         s = self.new(officer, unit=unit, figures=figures or dict(FIG), **kw).data
         for step in ("submit",):
             s = self.act(officer, s, step).data
@@ -140,7 +140,7 @@ class LifecycleTests(WorkflowBase):
 
 class SeparationAndForgeryTests(WorkflowBase):
     def test_submitter_cannot_review_their_own_report(self):
-        ba = self.who("ba", "branch_admin", "BARI", "ARMY")  # may both submit and review in scope
+        ba = self.who("ba", "branch_admin", "BARI", "PPG")  # may both submit and review in scope
         s = self.act(ba, self.new(ba).data, "submit").data
         resp = self.act(ba, s, "start-review")
         self.assertEqual((resp.status_code, resp.data["code"]), (403, "self_review_not_allowed"))
@@ -152,7 +152,7 @@ class SeparationAndForgeryTests(WorkflowBase):
 
     def test_policy_can_allow_self_review_and_it_is_flagged_in_audit(self):
         ReportType.objects.filter(code="training_request").update(separation_of_duties=False)
-        ba = self.who("ba", "branch_admin", "BARI", "ARMY")
+        ba = self.who("ba", "branch_admin", "BARI", "PPG")
         s = self.act(ba, self.new(ba, code="training_request").data, "submit").data
         self.assertEqual(self.act(ba, s, "start-review").status_code, 200)
         ev = AuditEvent.objects.get(action="report.start_review", outcome="success")
@@ -168,10 +168,10 @@ class SeparationAndForgeryTests(WorkflowBase):
         self.assertEqual((p["status"], p["title"]), ("draft", "T2"))
         sub = self.act(o, p, "submit", status="approved", reviewer="x").data
         self.assertEqual(sub["status"], "submitted")
-        moved = o.patch(f"{URL}{s['id']}/", {"org_unit": str(self.unit("BARI-ARMY-B").pk), "version": 3}, format="json")
+        moved = o.patch(f"{URL}{s['id']}/", {"org_unit": str(self.unit("BARI-PPG-B").pk), "version": 3}, format="json")
         self.assertEqual(moved.status_code, 409)  # not editable now; and org_unit is immutable anyway
         d = self.new(o).data
-        bad = o.patch(f"{URL}{d['id']}/", {"org_unit": str(self.unit("BARI-ARMY-B").pk), "version": 1}, format="json")
+        bad = o.patch(f"{URL}{d['id']}/", {"org_unit": str(self.unit("BARI-PPG-B").pk), "version": 1}, format="json")
         self.assertIn("immutable_field", self.codes(bad, "org_unit"))
         other = o.patch(f"{URL}{d['id']}/", {"report_type": str(self.rtype("training_request").pk), "version": 1}, format="json")
         self.assertIn("immutable_field", self.codes(other, "report_type"))
@@ -193,15 +193,15 @@ class SeparationAndForgeryTests(WorkflowBase):
 
 class ScopeTests(WorkflowBase):
     def test_cross_region_access_is_blocked_everywhere(self):
-        n_off = self.who("n-off", "reporting_officer", "NUGAAL-ARMY")
+        n_off = self.who("n-off", "reporting_officer", "NUGAAL-PPG")
         n_rev = self.who("n-rev", "regional_chief", "NUGAAL")
-        s = self.act(n_off, self.new(n_off, unit="NUGAAL-ARMY-A").data, "submit").data
+        s = self.act(n_off, self.new(n_off, unit="NUGAAL-PPG-A").data, "submit").data
         b_rev, b_off = self.reviewer(), self.officer()
         self.assertEqual(b_rev.get(f"{URL}{s['id']}/").status_code, 404)
         self.assertEqual(self.act(b_rev, s, "start-review").status_code, 404)
         self.assertEqual(b_rev.get(URL).data["count"], 0)
         self.assertEqual(b_rev.get(f"{URL}?org_unit={self.unit('NUGAAL').pk}").data["count"], 0)
-        out = self.new(b_off, unit="NUGAAL-ARMY-A")
+        out = self.new(b_off, unit="NUGAAL-PPG-A")
         self.assertEqual(out.status_code, 400)
         self.assertIn("out_of_scope", self.codes(out, "org_unit"))
         self.assertEqual(n_rev.get(URL).data["count"], 1)
@@ -255,15 +255,15 @@ class ValidationTests(WorkflowBase):
 
 class SummaryTests(WorkflowBase):
     def build(self):
-        bo = self.officer("bari-off", "BARI-ARMY")
+        bo = self.officer("bari-off", "BARI-PPG")
         br = self.reviewer()
-        no = self.who("n-off", "reporting_officer", "NUGAAL-ARMY")
+        no = self.who("n-off", "reporting_officer", "NUGAAL-PPG")
         nr = self.who("n-rev", "regional_chief", "NUGAAL")
-        self.approved(bo, br, "BARI-ARMY-A", {"personnel_strength": 100, "personnel_on_leave": 5, "personnel_in_training": 10})
-        self.approved(bo, br, "BARI-ARMY-B", {"personnel_strength": 50, "personnel_on_leave": 2, "personnel_in_training": 3})
-        self.approved(no, nr, "NUGAAL-ARMY-A", {"personnel_strength": 30, "personnel_on_leave": 1, "personnel_in_training": 0})
-        self.new(bo, unit="BARI-ARMY-A", figures={"personnel_strength": 9999, "personnel_on_leave": 0, "personnel_in_training": 0})  # draft
-        s = self.act(bo, self.new(bo, unit="BARI-ARMY-B", figures={"personnel_strength": 8888, "personnel_on_leave": 0, "personnel_in_training": 0}).data, "submit").data  # submitted only
+        self.approved(bo, br, "BARI-PPG-A", {"personnel_strength": 100, "personnel_on_leave": 5, "personnel_in_training": 10})
+        self.approved(bo, br, "BARI-PPG-B", {"personnel_strength": 50, "personnel_on_leave": 2, "personnel_in_training": 3})
+        self.approved(no, nr, "NUGAAL-PPG-A", {"personnel_strength": 30, "personnel_on_leave": 1, "personnel_in_training": 0})
+        self.new(bo, unit="BARI-PPG-A", figures={"personnel_strength": 9999, "personnel_on_leave": 0, "personnel_in_training": 0})  # draft
+        s = self.act(bo, self.new(bo, unit="BARI-PPG-B", figures={"personnel_strength": 8888, "personnel_on_leave": 0, "personnel_in_training": 0}).data, "submit").data  # submitted only
         self.assertEqual(s["status"], "submitted")
 
     def test_totals_by_region_and_consolidated_exclude_unapproved(self):
@@ -299,7 +299,7 @@ class SummaryTests(WorkflowBase):
             self.assertEqual(rows[0][:3], ["region_code", "region_name", "submissions"])
             self.assertEqual(rows[-1][0], "TOTAL")
             self.assertTrue(AuditEvent.objects.filter(action="report.summary_export", outcome="success").exists())
-            ba = self.who("ba", "branch_admin", "BARI", "ARMY")  # may read summaries but not export
+            ba = self.who("ba", "branch_admin", "BARI", "PPG")  # may read summaries but not export
             self.assertEqual(ba.get(SUMMARY + "export/").status_code, 403)
             self.assertEqual(ba.get(SUMMARY).status_code, 200)
 

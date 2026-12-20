@@ -69,6 +69,6 @@ class InventoryTests(WeaponBase):
         self.check(cid, self.lines(cid)["AK-2"], "missing")
         self.w2.refresh_from_db()
         self.assertEqual(self.w2.status, "in_stock")
-        other = self.client_for(self.make_user("other_unit", "weapons_custodian", unit="NUGAAL-ARMY"))
+        other = self.client_for(self.make_user("other_unit", "weapons_custodian", unit="NUGAAL-PPG"))
         self.assertEqual(other.get(f"{I}{cid}/").status_code, 404)
         self.assertEqual(InventoryCount.objects.count(), 1)

@@ -7,10 +7,10 @@ the normal tools.
 
 Shape created (all data in the existing tables, idempotent, never deletes or renames administrator edits):
     System HQ
-      PPG   "Ciidanka Madaxtooyada Puntland"   (command; unit type PPG_COMMAND; service-branch key ARMY, display name PPG)
+      PPG   "Ciidanka Madaxtooyada Puntland"   (command; unit type PPG_COMMAND; service-branch key PPG, display name PPG)
         PPG-GAROWE   the capital city's Guard (the other three cities are added later as siblings)
-          PPG-HORIN-ESCORT    Horin that accompanies the President   (Army unit type HORIN; may hold Koox and Unug below it)
-        PPG-HORIN-RESERVE   Reserve Horin                          (Army unit type HORIN; may hold Koox and Unug below it)
+          PPG-HORIN-ESCORT    Horin that accompanies the President   (Guard unit type HORIN; may hold Koox and Unug below it)
+        PPG-HORIN-RESERVE   Reserve Horin                          (Guard unit type HORIN; may hold Koox and Unug below it)
 (The names are working labels taken from the description given; administrators can rename them.)
 
 Appointment TYPES (offices) are created, never appointments: no person is named or assigned here.
@@ -21,8 +21,8 @@ Appointment TYPES (offices) are created, never appointments: no person is named 
 Appointments are stored apart from rank (personnel_command_appointments vs ranks). Both holders are expected to hold
 Gaashaanle Sare, but that is a fact about the people, not a rule the appointment imposes.
 
-The internal service-branch key stays "ARMY" so existing foreign keys, permissions and scoping keep working; only its
-display names change (and only if an administrator has not already edited them).
+The service-branch key is "PPG" (display name: Puntland Presidential Guard). Databases created before the rename get the key
+changed by organization migration 0016.
 """
 from django.db.models import F
 from django.utils import timezone
@@ -33,13 +33,13 @@ HORINS = [
     ("PPG-HORIN-ESCORT", "Horinka la socda Madaxweynaha", "Horin accompanying the President"),
     ("PPG-HORIN-RESERVE", "Horinka Kayd", "Reserve Horin"),
 ]
-# One Koox per Horin (Army unit type KOOX, as supplied): code, parent Horin code, Somali and English working labels
+# One Koox per Horin (Guard unit type KOOX, as supplied): code, parent Horin code, Somali and English working labels
 KOOXES = [
     ("PPG-HORIN-ESCORT-K1", "PPG-HORIN-ESCORT", "Koox Firfircoon", "Active Koox"),
     ("PPG-HORIN-RESERVE-K1", "PPG-HORIN-RESERVE", "Koox Kayd", "Reserve Koox"),
 ]
-# Sections of every Horin: the Army's standard battalion-level sections (same unit types, names and codes as the Army template), so
-# the Guard matches the Army. suffix, unit type, Somali, English.
+# Sections of every Horin: the Guard's standard battalion-level sections (same unit types, names and codes as the Guard template), so
+# the Guard matches the Guard. suffix, unit type, Somali, English.
 SECTIONS = [
     ("OPS", "URUR_HOWLGELIN", "Howlgelin", "Operations Section (Howlgelin)"),
     ("ADMIN", "URUR_XAFIIS", "Xafiiska", "Administrative Office (Xafiiska)"),
@@ -48,14 +48,13 @@ SECTIONS = [
     ("MED", "URUR_CAAFIMAAD", "Xubinta Caafimaadka", "Medical Unit (Xubinta Caafimaadka)"),
 ]
 LEGACY_HORIN_CODE = "PPG-HORIN"  # the earlier single-Horin build; renamed to the escort Horin, never duplicated
-BRANCH_KEY = "ARMY"  # technical key, kept for backward compatibility
+BRANCH_KEY = "PPG"  # service-branch key
 NAME_SO = "Ciidanka Madaxtooyada Puntland"
 NAME_EN = "Puntland Presidential Guard"
 SHORT = "PPGMS"
-OLD_BRANCH_NAMES = {("Army", "Ciidanka Dhulka")}  # only these defaults are replaced
 
-# code, Somali, English, tier, parent type code. Only the command is new: the Horin use the existing Army unit type HORIN,
-# so each Horin can have Koox and Unug sub-units below it exactly as in the Army template (HORIN -> KOOX -> UNUG).
+# code, Somali, English, tier, parent type code. Only the command is new: the Horin use the existing Guard unit type HORIN,
+# so each Horin can have Koox and Unug sub-units below it exactly as in the Guard template (HORIN -> KOOX -> UNUG).
 NEW_TYPES = [
     ("PPG_COMMAND", "Ciidanka Madaxtooyada", "Presidential Guard command", 1, None),
     ("PPG_CITY", "Ciidanka Madaxtooyada ee Magaalada", "Presidential Guard of a city", 2, "PPG_COMMAND"),
@@ -78,7 +77,7 @@ APPOINTMENTS = [
 
 
 def _ensure_section_types(UnitType, types, out, dry_run):
-    """Use the Army's section unit types when they exist; create them (same codes) when they do not."""
+    """Use the Guard's section unit types when they exist; create them (same codes) when they do not."""
     have = {t.code: t for t in UnitType.objects.filter(code__in=[c for _, c, *_ in SECTIONS])}
     for _, code, so, en in SECTIONS:
         if code in have:
@@ -106,10 +105,6 @@ def apply(OU, UnitType, ServiceBranch, AppointmentType, dry_run=True):
     if branch is None or sys_hq is None:
         return [("blocked", "Service branch or system headquarters is missing; run seed_reference_data first.")]
 
-    if (branch.name_en, branch.name_so) in OLD_BRANCH_NAMES:
-        out.append(("rename_branch", f"{branch.code} -> {NAME_EN}"))
-        if not dry_run:
-            ServiceBranch.objects.filter(pk=branch.pk).update(name_en=NAME_EN, name_so=NAME_SO)
 
     types = {t.code: t for t in UnitType.objects.filter(code__in=[c for c, *_ in NEW_TYPES] + [HORIN_TYPE, OLD_HORIN_TYPE])}
     if HORIN_TYPE not in types:  # normally seeded by seed_reference_data

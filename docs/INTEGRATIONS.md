@@ -12,7 +12,7 @@ Written institutional approval of the integration · named key custodian · sect
 
 ## Calling
 ```
-curl -H "Authorization: Bearer ahq_1a2b3c4d_…" https://armyhq.example.org/api/v1/ext/me/
+curl -H "Authorization: Bearer ahq_1a2b3c4d_…" https://ppgms.example.org/api/v1/ext/me/
 curl -H "Authorization: Bearer …" "https://…/api/v1/ext/analytics/personnel/?from=2026-01-01&to=2026-06-30"
 ```
 `GET` only. `unit` is refused (`400 unit_filter_not_allowed`) unless the operator sets `INTEGRATION_ALLOW_UNIT_FILTER=1`; when allowed it must lie inside the key's unit (otherwise 404). Dates are ISO (`YYYY-MM-DD`). Responses are `{section, min_cell, data}`; each distribution is `{total, rows, suppressed}`; withheld values are `null`. Reports sections contain approved reports only. Restricted logistics equipment never appears.

@@ -11,7 +11,7 @@ from apps.organization.models import OrganizationalUnit
 
 
 class Command(BaseCommand):
-    help = "Create the first headquarters administrator. Password is prompted (or ARMYHQ_ADMIN_PASSWORD)."
+    help = "Create the first headquarters administrator. Password is prompted (or PPGMS_ADMIN_PASSWORD)."
 
     def add_arguments(self, parser):
         parser.add_argument("--username", required=True)
@@ -28,7 +28,7 @@ class Command(BaseCommand):
         username = opts["username"].lower()
         if User.objects.filter(username=username).exists():
             raise CommandError("That username already exists.")
-        password = os.environ.get("ARMYHQ_ADMIN_PASSWORD") or getpass.getpass("Password: ")
+        password = os.environ.get("PPGMS_ADMIN_PASSWORD") or getpass.getpass("Password: ")
         try:
             check_password_strength(password)
         except Exception as exc:  # DRF ValidationError or Django one

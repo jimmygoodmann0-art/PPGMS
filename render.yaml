@@ -1,8 +1,8 @@
-# NOTE: the resource names `armyhq-demo` and `armyhq-demo-db` (and the database/user names below) are kept on purpose. Renaming them
-# in a Blueprint makes Render create a NEW service and a NEW empty database, so the running deployment would lose its data.
+# NOTE: the Render resources are named `ppgms` (web service) and `ppgms-db` (database `ppgms`, user `ppgms_user`) for the Puntland Presidential Guard.
+# Renaming resources in a Blueprint later makes Render create a NEW service and a NEW empty database, so choose names before first deploy.
 services:
   - type: web
-    name: armyhq-demo
+    name: ppgms
     runtime: docker
     plan: free
     region: singapore
@@ -18,31 +18,31 @@ services:
         sync: false
       - key: TRUST_PROXY_HEADERS
         value: "1"
-      - key: ARMYHQ_SAMPLE_MODE
+      - key: PPGMS_SAMPLE_MODE
         value: "1"
-      - key: ARMYHQ_SAMPLE_PASSWORD
+      - key: PPGMS_SAMPLE_PASSWORD
         sync: false
       - key: SECURE_SSL_REDIRECT
         value: "0"
       - key: POSTGRES_DB
         fromDatabase:
-          name: armyhq-demo-db
+          name: ppgms-db
           property: database
       - key: POSTGRES_USER
         fromDatabase:
-          name: armyhq-demo-db
+          name: ppgms-db
           property: user
       - key: POSTGRES_PASSWORD
         fromDatabase:
-          name: armyhq-demo-db
+          name: ppgms-db
           property: password
       - key: POSTGRES_HOST
         fromDatabase:
-          name: armyhq-demo-db
+          name: ppgms-db
           property: host
       - key: POSTGRES_PORT
         fromDatabase:
-          name: armyhq-demo-db
+          name: ppgms-db
           property: port
       - key: POSTGRES_SSLMODE
         value: require
@@ -52,11 +52,11 @@ services:
         value: "43200"
       # Separation-of-duties override (super admin only, written reason, always audited). Deliberately ON here: the owner is the
       # only super admin and the only person with repository and deployment access.
-      - key: ARMYHQ_BREAK_GLASS
+      - key: PPGMS_BREAK_GLASS
         value: "1"
       # Security alert emails (break-glass use, credential resets, new-address admin sign-ins, lockouts). Comma-separated; set in the
       # dashboard. Every verified super administrator email is notified as well. Needs email delivery to be configured.
-      - key: ARMYHQ_ALERT_EMAILS
+      - key: PPGMS_ALERT_EMAILS
         sync: false
       - key: PERSONNEL_EXPORT_ENABLED
         value: "0"
@@ -92,15 +92,15 @@ services:
       - key: ENABLE_API_DOCS
         value: "0"
       # Sample people: owned by the Render dashboard (sync: false), left unset = off.
-      - key: ARMYHQ_TEST_PERSONNEL
+      - key: PPGMS_TEST_PERSONNEL
         sync: false
       - key: LOG_LEVEL
         value: INFO
 
 databases:
-  - name: armyhq-demo-db
-    databaseName: armyhq_demo
-    user: armyhq_demo_user
+  - name: ppgms-db
+    databaseName: ppgms
+    user: ppgms_user
     plan: free
     region: singapore
     postgresMajorVersion: "16"

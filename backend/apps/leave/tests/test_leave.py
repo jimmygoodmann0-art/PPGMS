@@ -14,14 +14,14 @@ class LeaveBase(PersonnelBase):
     def setUp(self):
         super().setUp()
         self.day = date.today() + timedelta(days=10)
-        self.unit_a = self.unit("BARI-ARMY-A")
-        self.cmdr_user = self.make_user("leave.cmdr", "unit_commander", unit="BARI-ARMY-A")
+        self.unit_a = self.unit("BARI-PPG-A")
+        self.cmdr_user = self.make_user("leave.cmdr", "unit_commander", unit="BARI-PPG-A")
         self.cmdr = self.client_for(self.cmdr_user)
-        self.other_cmdr_user = self.make_user("leave.other", "unit_commander", unit="BARI-ARMY-B")
+        self.other_cmdr_user = self.make_user("leave.other", "unit_commander", unit="BARI-PPG-B")
         self.other_cmdr = self.client_for(self.other_cmdr_user)
-        self.p1 = self.person("BARI-ARMY-A", "Soldier One")
-        self.p2 = self.person("BARI-ARMY-A", "Soldier Two")
-        self.member_user = self.make_user("leave.member", "member", unit="BARI-ARMY-A")
+        self.p1 = self.person("BARI-PPG-A", "Soldier One")
+        self.p2 = self.person("BARI-PPG-A", "Soldier Two")
+        self.member_user = self.make_user("leave.member", "member", unit="BARI-PPG-A")
         Personnel.objects.filter(pk=self.p1.pk).update(account_id=self.member_user.pk)
         self.member = self.client_for(self.member_user)
 
@@ -260,7 +260,7 @@ class LeaveNotificationTests(LeaveBase):
         self.assertIn("Soldier One", item["leave"]["title"])
         # the commander moves out of scope after it was sent: the item stays, the detail goes
         from apps.accounts.models import RoleAssignment
-        RoleAssignment.objects.filter(user=self.cmdr_user).update(org_unit=self.unit("BARI-ARMY-B"))
+        RoleAssignment.objects.filter(user=self.cmdr_user).update(org_unit=self.unit("BARI-PPG-B"))
         again = self.client_for(self.cmdr_user).get(N).json()["results"][0]
         self.assertIsNone(again["leave"])
 

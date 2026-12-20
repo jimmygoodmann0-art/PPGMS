@@ -11,14 +11,14 @@ class MemberTeamAccessTests(PersonnelBase):
     def setUp(self):
         super().setUp()
         # Chain: major (PPG-12) -> sergeant (PPG-08) -> private (PPG-03); a peer private and an outsider in another unit.
-        self.major = self.person("BARI-ARMY-A", "Major One", rank="PPG-12")
-        self.sgt = self.person("BARI-ARMY-A", "Sergeant One", rank="PPG-08")
-        self.pvt = self.person("BARI-ARMY-A", "Private One", rank="PPG-03")
-        self.peer = self.person("BARI-ARMY-A", "Private Two", rank="PPG-03")
-        self.other = self.person("BARI-ARMY-B", "Private Three", rank="PPG-03")
+        self.major = self.person("BARI-PPG-A", "Major One", rank="PPG-12")
+        self.sgt = self.person("BARI-PPG-A", "Sergeant One", rank="PPG-08")
+        self.pvt = self.person("BARI-PPG-A", "Private One", rank="PPG-03")
+        self.peer = self.person("BARI-PPG-A", "Private Two", rank="PPG-03")
+        self.other = self.person("BARI-PPG-B", "Private Three", rank="PPG-03")
         Personnel.objects.filter(pk=self.sgt.pk).update(supervisor=self.major)
         Personnel.objects.filter(pk=self.pvt.pk).update(supervisor=self.sgt)
-        self.sgt_user = self.make_user("sgt", "member", unit="BARI-ARMY")
+        self.sgt_user = self.make_user("sgt", "member", unit="BARI-PPG")
         Personnel.objects.filter(pk=self.sgt.pk).update(account=self.sgt_user)
         self.client_sgt = self.client_for(self.sgt_user)
 
@@ -52,31 +52,31 @@ class MemberTeamAccessTests(PersonnelBase):
         self.assertEqual(c.get(f"{URL}{self.pvt.pk}/disciplinary/").status_code, 403)
 
     def test_unlinked_member_sees_nothing(self):
-        c = self.client_for(self.make_user("unlinked", "member", unit="BARI-ARMY"))
+        c = self.client_for(self.make_user("unlinked", "member", unit="BARI-PPG"))
         self.assertEqual(self.ids(c.get(URL)), set())
 
     def test_member_assignment_scope_still_limits_subordinates(self):
         # Subordinate moved to a unit outside the member's assignment: no longer visible.
-        Personnel.objects.filter(pk=self.pvt.pk).update(org_unit=self.unit("NUGAAL-ARMY-A"))
+        Personnel.objects.filter(pk=self.pvt.pk).update(org_unit=self.unit("NUGAAL-PPG-A"))
         self.assertEqual(self.ids(self.client_sgt.get(URL)), {str(self.sgt.pk)})
 
     def test_a_unit_admin_still_sees_the_whole_unit(self):
-        c = self._cached("uadmin", "unit_admin", "BARI-ARMY-A")
+        c = self._cached("uadmin", "unit_admin", "BARI-PPG-A")
         self.assertEqual(len(self.ids(c.get(URL))), 4)
 
     def test_me_payload_names_the_linked_record_or_none(self):
         self.assertEqual(self.client_sgt.get("/api/v1/auth/me/").json()["personnel_id"], str(self.sgt.pk))
-        unlinked = self.client_for(self.make_user("nolink", "member", unit="BARI-ARMY"))
+        unlinked = self.client_for(self.make_user("nolink", "member", unit="BARI-PPG"))
         self.assertIsNone(unlinked.get("/api/v1/auth/me/").json()["personnel_id"])
 
 
 class SupervisorRulesTests(PersonnelBase):
     def setUp(self):
         super().setUp()
-        self.admin = self._cached("uadmin", "unit_admin", "BARI-ARMY-A")
-        self.major = self.person("BARI-ARMY-A", "Major One", rank="PPG-12")
-        self.sgt = self.person("BARI-ARMY-A", "Sergeant One", rank="PPG-08")
-        self.pvt = self.person("BARI-ARMY-A", "Private One", rank="PPG-03")
+        self.admin = self._cached("uadmin", "unit_admin", "BARI-PPG-A")
+        self.major = self.person("BARI-PPG-A", "Major One", rank="PPG-12")
+        self.sgt = self.person("BARI-PPG-A", "Sergeant One", rank="PPG-08")
+        self.pvt = self.person("BARI-PPG-A", "Private One", rank="PPG-03")
 
     def patch(self, person, **data):
         person.refresh_from_db()
@@ -97,11 +97,11 @@ class SupervisorRulesTests(PersonnelBase):
         self.assertEqual(self.codes(self.patch(self.sgt, supervisor=str(self.sgt.pk)), "supervisor"), ["supervisor_invalid"])
 
     def test_supervisor_outside_editors_scope_is_indistinguishable_from_invalid(self):
-        far = self.person("NUGAAL-ARMY-A", "Far Colonel", rank="PPG-14")
+        far = self.person("NUGAAL-PPG-A", "Far Colonel", rank="PPG-14")
         self.assertEqual(self.codes(self.patch(self.pvt, supervisor=str(far.pk)), "supervisor"), ["supervisor_invalid"])
 
     def test_link_account_and_reject_duplicate_link(self):
-        u = self.make_user("linkme", "member", unit="BARI-ARMY")
+        u = self.make_user("linkme", "member", unit="BARI-PPG")
         self.assertEqual(self.patch(self.sgt, account_username="linkme").status_code, 200)
         self.assertEqual(Personnel.objects.get(pk=self.sgt.pk).account_id, u.pk)
         r = self.patch(self.pvt, account_username="linkme")
@@ -126,14 +126,14 @@ class SeniorityTests(PersonnelBase):
         self.assertFalse(svc.outranks(self.rank("PPG-03"), self.rank("PPG-03")))
 
     def test_legacy_rank_holder_cannot_be_given_a_supervisor(self):
-        admin = self._cached("uadmin", "unit_admin", "BARI-ARMY-A")
-        major, pvt = self.person("BARI-ARMY-A", "Major One", rank="PPG-12"), self.person("BARI-ARMY-A", "Private One")
+        admin = self._cached("uadmin", "unit_admin", "BARI-PPG-A")
+        major, pvt = self.person("BARI-PPG-A", "Major One", rank="PPG-12"), self.person("BARI-PPG-A", "Private One")
         Rank.objects.filter(pk=pvt.rank_id).update(active=False, sort_order=1003)
         r = admin.patch(f"{URL}{pvt.pk}/", {"version": pvt.version, "supervisor": str(major.pk)}, format="json")
         self.assertEqual(self.codes(r, "supervisor"), ["rank_not_comparable"])
 
     def test_rank_order_cannot_be_edited_into_a_broken_reporting_line(self):
-        major, sgt = self.person("BARI-ARMY-A", "Major One", rank="PPG-12"), self.person("BARI-ARMY-A", "Sergeant One", rank="PPG-08")
+        major, sgt = self.person("BARI-PPG-A", "Major One", rank="PPG-12"), self.person("BARI-PPG-A", "Sergeant One", rank="PPG-08")
         Personnel.objects.filter(pk=sgt.pk).update(supervisor=major)
         boss = self.client_for(self.make_user("ranker", "super_admin"))
         rank = self.rank("PPG-12")
@@ -147,11 +147,11 @@ class SeniorityTests(PersonnelBase):
 class ReportingScreenApiTests(PersonnelBase):
     def setUp(self):
         super().setUp()
-        self.admin = self._cached("uadmin", "unit_admin", "BARI-ARMY-A")
-        self.major = self.person("BARI-ARMY-A", "Major One", rank="PPG-12", service_number="A-0001")
-        self.sgt = self.person("BARI-ARMY-A", "Sergeant One", rank="PPG-08", service_number="A-0002")
-        self.pvt = self.person("BARI-ARMY-A", "Private One", rank="PPG-03", service_number="A-0003")
-        self.cpl = self.person("BARI-ARMY-A", "Corporal One", rank="PPG-05", service_number="A-0004")
+        self.admin = self._cached("uadmin", "unit_admin", "BARI-PPG-A")
+        self.major = self.person("BARI-PPG-A", "Major One", rank="PPG-12", service_number="A-0001")
+        self.sgt = self.person("BARI-PPG-A", "Sergeant One", rank="PPG-08", service_number="A-0002")
+        self.pvt = self.person("BARI-PPG-A", "Private One", rank="PPG-03", service_number="A-0003")
+        self.cpl = self.person("BARI-PPG-A", "Corporal One", rank="PPG-05", service_number="A-0004")
 
     def csv(self, *lines, header="service_number,supervisor_service_number,account_username"):
         from django.core.files.uploadedfile import SimpleUploadedFile
@@ -161,7 +161,7 @@ class ReportingScreenApiTests(PersonnelBase):
         return self.admin.post(f"{URL}reporting-lines/", {"file": file, "dry_run": dry_run}, format="multipart")
 
     def test_candidates_are_only_senior_active_same_service_people_in_scope(self):
-        far = self.person("NUGAAL-ARMY-A", "Far Colonel", rank="PPG-14")
+        far = self.person("NUGAAL-PPG-A", "Far Colonel", rank="PPG-14")
         r = self.admin.get(f"{URL}{self.pvt.pk}/supervisor-candidates/")
         self.assertEqual(r.status_code, 200)
         names = [x["full_name"] for x in r.json()]
@@ -170,7 +170,7 @@ class ReportingScreenApiTests(PersonnelBase):
         self.assertNotIn("Private One", names)
 
     def test_candidates_need_manage_permission(self):
-        member = self.client_for(self.make_user("mem", "member", unit="BARI-ARMY"))
+        member = self.client_for(self.make_user("mem", "member", unit="BARI-PPG"))
         self.assertEqual(member.get(f"{URL}{self.pvt.pk}/supervisor-candidates/").status_code, 403)
 
     def test_detail_shows_reporting_line_to_unit_readers_only(self):
@@ -179,7 +179,7 @@ class ReportingScreenApiTests(PersonnelBase):
         self.assertEqual([x["full_name"] for x in d["subordinates"]], ["Private One"])
         self.assertEqual(self.admin.get(f"{URL}{self.pvt.pk}/").json()["supervisor"]["full_name"], "Sergeant One")
         # A member sees their own record but gets no reporting-line block (so never a superior's name).
-        user = self.make_user("sgtm", "member", unit="BARI-ARMY")
+        user = self.make_user("sgtm", "member", unit="BARI-PPG")
         Personnel.objects.filter(pk=self.pvt.pk).update(account=user)
         mine = self.client_for(user).get(f"{URL}{self.pvt.pk}/").json()
         self.assertNotIn("supervisor", mine)
@@ -223,25 +223,25 @@ class ReportingScreenApiTests(PersonnelBase):
         self.assertEqual(Personnel.objects.get(pk=self.cpl.pk).supervisor_id, self.sgt.pk)
 
     def test_bulk_cannot_touch_people_outside_the_uploaders_scope(self):
-        far = self.person("NUGAAL-ARMY-A", "Far Private", service_number="Z-0001")
+        far = self.person("NUGAAL-PPG-A", "Far Private", service_number="Z-0001")
         r = self.post(self.csv("Z-0001,A-0001,"))
         self.assertEqual(r.json()["rows"][0]["errors"], ["person_unknown"])
         self.assertIsNone(Personnel.objects.get(pk=far.pk).supervisor_id)
 
     def test_bulk_links_accounts_once(self):
-        self.make_user("login1", "member", unit="BARI-ARMY")
+        self.make_user("login1", "member", unit="BARI-PPG")
         r = self.post(self.csv("A-0002,,login1", "A-0003,,login1"))
         self.assertEqual(r.json()["rows"][1]["errors"], ["account_taken"])
 
     def test_bulk_rejects_bad_files_and_members(self):
         self.assertEqual(self.post(self.csv("A-0002,A-0001", header="service_number,boss")).status_code, 400)
-        member = self.client_for(self.make_user("mem2", "member", unit="BARI-ARMY"))
+        member = self.client_for(self.make_user("mem2", "member", unit="BARI-PPG"))
         self.assertEqual(member.post(f"{URL}reporting-lines/", {"file": self.csv("A-0002,A-0001,")}, format="multipart").status_code, 403)
 
     def test_user_page_reports_the_linked_personnel_record(self):
         from apps.accounts.models import User
         admin = self.client_for(self.make_user("adm", "hq_admin"))
-        sgt_user = self.make_user("sgt", "member", unit="BARI-ARMY")  # this class does not create the linked account in setUp
+        sgt_user = self.make_user("sgt", "member", unit="BARI-PPG")  # this class does not create the linked account in setUp
         Personnel.objects.filter(pk=self.sgt.pk).update(account=sgt_user)
         self.assertEqual(admin.get(f"/api/v1/users/{sgt_user.pk}/").json()["personnel_id"], str(self.sgt.pk))
         unlinked = User.objects.create_user("no.link", password="x", full_name="No Link")

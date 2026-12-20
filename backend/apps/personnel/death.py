@@ -6,7 +6,7 @@ the status history entry (effective on the date of death) and closes the person'
 rank/unit/status history, documents and audit trail all stay. A mistaken report can be withdrawn before confirmation;
 reversing a *confirmed* death is deliberately not offered here (it needs an institutional decision).
 
-Two controls below are assumptions to confirm with the army: confirmation by a second officer, and at least one
+Two controls below are assumptions to confirm with the guard: confirmation by a second officer, and at least one
 supporting document before confirmation.
 """
 from datetime import date

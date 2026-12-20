@@ -15,8 +15,8 @@ import { useMedia } from "./useMedia";
 import { InstallButton } from "../pwa/install";
 import { ThemeToggle } from "../theme/ThemeToggle";
 
-const SIDEBAR_KEY = "armyhq.sidebar";
-const GROUPS_KEY = "armyhq.navgroups"; // names of the sidebar sections the user has folded away
+const SIDEBAR_KEY = "ppgms.sidebar";
+const GROUPS_KEY = "ppgms.navgroups"; // names of the sidebar sections the user has folded away
 
 type NavItem = { to: string; label: Key; icon: IconName; show: boolean; match?: string[]; go?: string };
 /** One tab of a hub. `match` lists every path that keeps the tab highlighted; `go` is where the tab opens when that differs from `to`. */

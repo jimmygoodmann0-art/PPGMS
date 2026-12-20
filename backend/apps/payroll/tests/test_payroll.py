@@ -19,8 +19,8 @@ class PayrollBase(PersonnelBase):
         self.approver = self.client_for(self.make_user("payapprover", "payroll_approver"))
         self.surv = self.client_for(self.make_user("survofficer", "survivor_officer"))
         self.surv2 = self.client_for(self.make_user("survofficer2", "survivor_officer"))
-        self.unit_user = self.client_for(self.make_user("unitadmin", "unit_admin", unit="BARI-ARMY-A"))
-        self.soldier = self.person("BARI-ARMY-A", "Synthetic Soldier", service_number="S-100")
+        self.unit_user = self.client_for(self.make_user("unitadmin", "unit_admin", unit="BARI-PPG-A"))
+        self.soldier = self.person("BARI-PPG-A", "Synthetic Soldier", service_number="S-100")
 
     def profile(self, person=None, eff="2026-01-01", base="100.00", comps=None, c=None):
         r = (c or self.officer).post(P + "profiles/", {

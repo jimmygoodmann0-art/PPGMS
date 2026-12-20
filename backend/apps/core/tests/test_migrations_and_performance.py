@@ -74,19 +74,19 @@ class PaginationAndQueryCountTests(BaseApiTest):
         self.assertIsNotNone(r.data["next"])
 
     def test_personnel_list_has_no_n_plus_one(self):
-        Rank.objects.filter(branch=ServiceBranch.objects.get(code="ARMY"), code="PPG-03").update(approval_status="approved", name_so="x")
-        OU.objects.create(code="BARI-ARMY-A", name_en="A", level="unit", parent=self.unit("BARI-ARMY"))
+        Rank.objects.filter(branch=ServiceBranch.objects.get(code="PPG"), code="PPG-03").update(approval_status="approved", name_so="x")
+        OU.objects.create(code="BARI-PPG-A", name_en="A", level="unit", parent=self.unit("BARI-PPG"))
         chief = self.client_for(self.make_user("chief", "regional_chief", unit="BARI"))
-        rank, unit = Rank.objects.get(branch__code="ARMY", code="PPG-03"), self.unit("BARI-ARMY-A")
+        rank, unit = Rank.objects.get(branch__code="PPG", code="PPG-03"), self.unit("BARI-PPG-A")
         make = lambda start, n: [pers.create_personnel(None, full_name=f"Person {i}", phone="", service_number=None, org_unit=unit,
                                                        rank=rank, status="active", effective_date=None) for i in range(start, start + n)]
         make(0, 2)
         self.assertConstant(chief, "/api/v1/personnel/", lambda: make(2, 15))
 
     def test_report_and_notification_lists_have_no_n_plus_one(self):
-        OU.objects.create(code="BARI-ARMY-A", name_en="A", level="unit", parent=self.unit("BARI-ARMY"))
+        OU.objects.create(code="BARI-PPG-A", name_en="A", level="unit", parent=self.unit("BARI-PPG"))
         chief = self.client_for(self.make_user("chief", "regional_chief", unit="BARI"))
-        rtype, unit = ReportType.objects.get(code="transfer_request"), self.unit("BARI-ARMY-A")
+        rtype, unit = ReportType.objects.get(code="transfer_request"), self.unit("BARI-PPG-A")
         chief_user = User.objects.get(username="chief")
 
         def make(n):
@@ -100,12 +100,12 @@ class PaginationAndQueryCountTests(BaseApiTest):
 
     def test_logistics_and_training_lists_have_no_n_plus_one(self):
         InventoryCategory.objects.all().update(approval_status="approved")
-        for code in ("BARI-ARMY-A", "BARI-ARMY-B"):
-            OU.objects.create(code=code, name_en=code, level="unit", parent=self.unit("BARI-ARMY"))
-        cust = self.client_for(self.make_user("cust", "logistics_custodian", unit="BARI-ARMY"))
+        for code in ("BARI-PPG-A", "BARI-PPG-B"):
+            OU.objects.create(code=code, name_en=code, level="unit", parent=self.unit("BARI-PPG"))
+        cust = self.client_for(self.make_user("cust", "logistics_custodian", unit="BARI-PPG"))
         trainer = self.client_for(self.make_user("trainer", "training_admin", unit="BARI"))
         vehicles, stock_cat = InventoryCategory.objects.get(code="vehicles"), InventoryCategory.objects.get(code="general_supplies")
-        unit = self.unit("BARI-ARMY-A")
+        unit = self.unit("BARI-PPG-A")
 
         def assets(start, n):
             for i in range(start, start + n):
@@ -113,7 +113,7 @@ class PaginationAndQueryCountTests(BaseApiTest):
         assets(0, 2)
         self.assertConstant(cust, "/api/v1/logistics/assets/", lambda: assets(2, 15))
         StockLine.objects.create(category=stock_cat, org_unit=unit, quantity=1)
-        other = self.unit("BARI-ARMY-B")
+        other = self.unit("BARI-PPG-B")
         uniforms = InventoryCategory.objects.get(code="uniforms_clothing")
 
         def grow_stock():
@@ -122,9 +122,9 @@ class PaginationAndQueryCountTests(BaseApiTest):
             StockLine.objects.create(category=uniforms, org_unit=other, quantity=4)
         self.assertConstant(cust, "/api/v1/logistics/stock/", grow_stock)
 
-        Rank.objects.filter(branch=ServiceBranch.objects.get(code="ARMY"), code="PPG-03").update(approval_status="approved", name_so="x")
+        Rank.objects.filter(branch=ServiceBranch.objects.get(code="PPG"), code="PPG-03").update(approval_status="approved", name_so="x")
         person = pers.create_personnel(None, full_name="Trainee", phone="", service_number=None, org_unit=unit,
-                                       rank=Rank.objects.get(branch__code="ARMY", code="PPG-03"), status="active", effective_date=None)
+                                       rank=Rank.objects.get(branch__code="PPG", code="PPG-03"), status="active", effective_date=None)
         course = Course.objects.get(code="first_aid")
 
         def records(start, n):

@@ -14,7 +14,7 @@ class LogisticsBase(BaseApiTest):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        for code, parent in (("BARI-ARMY-A", "BARI-ARMY"), ("BARI-ARMY-B", "BARI-ARMY"), ("NUGAAL-ARMY-A", "NUGAAL-ARMY")):
+        for code, parent in (("BARI-PPG-A", "BARI-PPG"), ("BARI-PPG-B", "BARI-PPG"), ("NUGAAL-PPG-A", "NUGAAL-PPG")):
             OU.objects.create(code=code, name_en=code, level="unit", parent=OU.objects.get(code=parent))
         InventoryCategory.objects.all().update(approval_status="approved")  # tests of the approval flow use new categories
 
@@ -25,21 +25,21 @@ class LogisticsBase(BaseApiTest):
         return cache[name]
 
     def cust(self):
-        return self.who("cust", "logistics_custodian", "BARI-ARMY")
+        return self.who("cust", "logistics_custodian", "BARI-PPG")
 
     def rcust(self):
-        return self.who("rcust", "restricted_custodian", "BARI-ARMY")
+        return self.who("rcust", "restricted_custodian", "BARI-PPG")
 
     def nug(self):
-        return self.who("nug", "logistics_custodian", "NUGAAL-ARMY")
+        return self.who("nug", "logistics_custodian", "NUGAAL-PPG")
 
     def cat(self, code):
         return InventoryCategory.objects.get(code=code)
 
-    def line(self, unit="BARI-ARMY-A", cat="general_supplies", qty=40, reorder=0):
+    def line(self, unit="BARI-PPG-A", cat="general_supplies", qty=40, reorder=0):
         return StockLine.objects.create(category=self.cat(cat), org_unit=self.unit(unit), quantity=qty, reorder_level=reorder)
 
-    def asset(self, ident="VEH-001", unit="BARI-ARMY-A", cat="vehicles"):
+    def asset(self, ident="VEH-001", unit="BARI-PPG-A", cat="vehicles"):
         return Asset.objects.create(category=self.cat(cat), org_unit=self.unit(unit), identifier=ident)
 
     def tx(self, client, line, kind, quantity, **kw):
@@ -56,7 +56,7 @@ class CategoryTests(LogisticsBase):
         r = adm.post(L + "categories/", {"code": "Fuel", "kind": "stock", "name_en": "Fuel", "name_so": "Shidaal"}, format="json")
         self.assertEqual((r.status_code, r.data["approval_status"], r.data["code"]), (201, "draft", "fuel"), r.data)
         cat = InventoryCategory.objects.get(code="fuel")
-        r = self.cust().post(L + "stock/", {"category": str(cat.pk), "org_unit": str(self.unit("BARI-ARMY-A").pk)}, format="json")
+        r = self.cust().post(L + "stock/", {"category": str(cat.pk), "org_unit": str(self.unit("BARI-PPG-A").pk)}, format="json")
         self.assertIn("category_not_approved", self.codes(r, "category"))
 
     def test_institutional_review_rules(self):
@@ -138,28 +138,28 @@ class StockTests(LogisticsBase):
             StockTransaction.objects.filter(pk=t.pk).update(delta=99)
 
     def test_transfer_conserves_stock_and_pairs_transactions(self):
-        c, src = self.cust(), self.line("BARI-ARMY-A", qty=50)
-        r = c.post(f"{L}stock/{src.pk}/transfer/", {"to_unit": str(self.unit("BARI-ARMY-B").pk), "quantity": 20}, format="json")
+        c, src = self.cust(), self.line("BARI-PPG-A", qty=50)
+        r = c.post(f"{L}stock/{src.pk}/transfer/", {"to_unit": str(self.unit("BARI-PPG-B").pk), "quantity": 20}, format="json")
         self.assertEqual((r.status_code, r.data["quantity"]), (200, 30), r.data)
-        dest = StockLine.objects.get(org_unit=self.unit("BARI-ARMY-B"))
+        dest = StockLine.objects.get(org_unit=self.unit("BARI-PPG-B"))
         self.assertEqual(dest.quantity, 20)
         t_out = StockTransaction.objects.get(stock_line=src)
         t_in = StockTransaction.objects.get(stock_line=dest)
         self.assertEqual((t_out.group, t_out.delta, t_in.delta), (t_in.group, -20, 20))
-        too_much = c.post(f"{L}stock/{src.pk}/transfer/", {"to_unit": str(self.unit("BARI-ARMY-B").pk), "quantity": 31}, format="json")
+        too_much = c.post(f"{L}stock/{src.pk}/transfer/", {"to_unit": str(self.unit("BARI-PPG-B").pk), "quantity": 31}, format="json")
         self.assertEqual(too_much.status_code, 400)
         self.assertEqual((StockLine.objects.get(pk=src.pk).quantity, StockLine.objects.get(pk=dest.pk).quantity), (30, 20))
-        same = c.post(f"{L}stock/{src.pk}/transfer/", {"to_unit": str(self.unit("BARI-ARMY-A").pk), "quantity": 1}, format="json")
+        same = c.post(f"{L}stock/{src.pk}/transfer/", {"to_unit": str(self.unit("BARI-PPG-A").pk), "quantity": 1}, format="json")
         self.assertIn("no_change", self.codes(same, "to_unit"))
 
     def test_cannot_push_stock_into_units_you_do_not_manage(self):
         src = self.line(qty=10)
-        r = self.cust().post(f"{L}stock/{src.pk}/transfer/", {"to_unit": str(self.unit("NUGAAL-ARMY-A").pk), "quantity": 1}, format="json")
+        r = self.cust().post(f"{L}stock/{src.pk}/transfer/", {"to_unit": str(self.unit("NUGAAL-PPG-A").pk), "quantity": 1}, format="json")
         self.assertEqual(r.status_code, 403)
         self.assertEqual(StockLine.objects.get(pk=src.pk).quantity, 10)
 
     def test_line_creation_rules(self):
-        c, unit = self.cust(), str(self.unit("BARI-ARMY-A").pk)
+        c, unit = self.cust(), str(self.unit("BARI-PPG-A").pk)
         cat = lambda code: str(self.cat(code).pk)
         ok = c.post(L + "stock/", {"category": cat("general_supplies"), "org_unit": unit, "uom": "boxes", "reorder_level": 5}, format="json")
         self.assertEqual(ok.status_code, 201, ok.data)
@@ -171,13 +171,13 @@ class StockTests(LogisticsBase):
         self.assertIn("unit_level_invalid", self.codes(region, "org_unit"))
 
     def test_cross_scope_access_is_blocked(self):
-        line = self.line("BARI-ARMY-A", qty=10)
+        line = self.line("BARI-PPG-A", qty=10)
         n = self.nug()
         self.assertEqual(n.get(L + "stock/").data["count"], 0)
         self.assertEqual(n.get(f"{L}stock/{line.pk}/").status_code, 404)
         self.assertEqual(self.tx(n, line, "receive", 1).status_code, 404)
         self.assertEqual(n.get(f"{L}stock/{line.pk}/transactions/").status_code, 404)
-        out = n.post(L + "stock/", {"category": str(self.cat("general_supplies").pk), "org_unit": str(self.unit("BARI-ARMY-B").pk)}, format="json")
+        out = n.post(L + "stock/", {"category": str(self.cat("general_supplies").pk), "org_unit": str(self.unit("BARI-PPG-B").pk)}, format="json")
         self.assertEqual(out.status_code, 403)
         self.assertEqual(n.get(L + f"stock/?org_unit={self.unit('BARI').pk}").data["count"], 0)
         self.assertEqual(n.get(L + "stock/?category=abc").status_code, 400)
@@ -190,10 +190,10 @@ class StockTests(LogisticsBase):
         self.assertEqual(self.who("adm", "hq_admin", "HQ").get(L + "stock/").status_code, 200)  # everyday stock work; category approvals stay reserved
 
     def test_reorder_flag_and_filter(self):
-        self.line("BARI-ARMY-A", qty=3, reorder=5)
-        self.line("BARI-ARMY-B", qty=50, reorder=5)
+        self.line("BARI-PPG-A", qty=3, reorder=5)
+        self.line("BARI-PPG-B", qty=50, reorder=5)
         r = self.cust().get(L + "stock/?below_reorder=1")
-        self.assertEqual([x["org_unit"]["code"] for x in r.data["results"]], ["BARI-ARMY-A"])
+        self.assertEqual([x["org_unit"]["code"] for x in r.data["results"]], ["BARI-PPG-A"])
         self.assertTrue(r.data["results"][0]["below_reorder"])
 
 
@@ -204,11 +204,11 @@ class RestrictedAndAssetTests(LogisticsBase):
         self.assertEqual(self.cust().get(f"{L}assets/{a.pk}/").status_code, 404)
         self.assertEqual(self.who("chief", "regional_chief", "BARI").get(f"{L}assets/{a.pk}/").status_code, 404)
         self.assertEqual(self.rcust().get(f"{L}assets/{a.pk}/").status_code, 200)
-        denied = self.cust().post(L + "assets/", {"category": str(self.cat("restricted_equipment").pk), "org_unit": str(self.unit("BARI-ARMY-A").pk),
+        denied = self.cust().post(L + "assets/", {"category": str(self.cat("restricted_equipment").pk), "org_unit": str(self.unit("BARI-PPG-A").pk),
                                                   "identifier": "RX-002"}, format="json")
         self.assertEqual(denied.status_code, 403)
         self.assertTrue(AuditEvent.objects.filter(action="access.denied", metadata__restricted=True).exists())
-        ok = self.rcust().post(L + "assets/", {"category": str(self.cat("restricted_equipment").pk), "org_unit": str(self.unit("BARI-ARMY-A").pk),
+        ok = self.rcust().post(L + "assets/", {"category": str(self.cat("restricted_equipment").pk), "org_unit": str(self.unit("BARI-PPG-A").pk),
                                                "identifier": "RX-002"}, format="json")
         self.assertEqual(ok.status_code, 201, ok.data)
 
@@ -223,12 +223,12 @@ class RestrictedAndAssetTests(LogisticsBase):
                 target = getattr(f, "related_model", None)
                 self.assertFalse(target is not None and target._meta.app_label == "personnel", f"{model.__name__}.{f.name}")
         a = self.asset("VEH-100")
-        r = self.change(self.cust(), a, "issue", to_unit=str(self.unit("BARI-ARMY-B").pk), personnel="someone", person="x")
+        r = self.change(self.cust(), a, "issue", to_unit=str(self.unit("BARI-PPG-B").pk), personnel="someone", person="x")
         self.assertEqual(r.status_code, 200)
         self.assertNotIn("personnel", str(r.data).lower())
 
     def test_register_validation(self):
-        c, unit, cat = self.cust(), str(self.unit("BARI-ARMY-A").pk), str(self.cat("vehicles").pk)
+        c, unit, cat = self.cust(), str(self.unit("BARI-PPG-A").pk), str(self.cat("vehicles").pk)
         ok = c.post(L + "assets/", {"category": cat, "org_unit": unit, "identifier": " veh-77 ", "description": "Truck"}, format="json")
         self.assertEqual((ok.status_code, ok.data["identifier"]), (201, "VEH-77"), ok.data)
         dup = c.post(L + "assets/", {"category": cat, "org_unit": unit, "identifier": "VEH-77"}, format="json")
@@ -240,9 +240,9 @@ class RestrictedAndAssetTests(LogisticsBase):
 
     def test_lifecycle_issue_return_and_status_rules(self):
         c, a = self.cust(), self.asset()
-        b = str(self.unit("BARI-ARMY-B").pk)
+        b = str(self.unit("BARI-PPG-B").pk)
         r = self.change(c, a, "issue", to_unit=b)
-        self.assertEqual((r.status_code, r.data["status"], r.data["issued_to_unit"]["code"]), (200, "issued", "BARI-ARMY-B"))
+        self.assertEqual((r.status_code, r.data["status"], r.data["issued_to_unit"]["code"]), (200, "issued", "BARI-PPG-B"))
         self.assertEqual(self.change(c, a, "issue", to_unit=b).data["code"], "invalid_transition")
         self.assertEqual(self.change(c, a, "maintenance").status_code, 409)
         self.assertEqual(self.change(c, a, "return").data["status"], "in_stock")
@@ -259,13 +259,13 @@ class RestrictedAndAssetTests(LogisticsBase):
 
     def test_issue_and_transfer_targets_are_checked(self):
         c, a = self.cust(), self.asset()
-        r = self.change(c, a, "issue", to_unit=str(self.unit("NUGAAL-ARMY-A").pk))
+        r = self.change(c, a, "issue", to_unit=str(self.unit("NUGAAL-PPG-A").pk))
         self.assertEqual(r.status_code, 403)
         r = self.change(c, a, "issue", to_unit=str(self.unit("BARI").pk))
         self.assertIn("unit_level_invalid", self.codes(r, "to_unit"))
         self.assertIn("required", self.codes(self.change(c, a, "issue"), "to_unit"))
-        moved = self.change(c, a, "transfer", to_unit=str(self.unit("BARI-ARMY-B").pk))
-        self.assertEqual((moved.status_code, moved.data["org_unit"]["code"]), (200, "BARI-ARMY-B"))
+        moved = self.change(c, a, "transfer", to_unit=str(self.unit("BARI-PPG-B").pk))
+        self.assertEqual((moved.status_code, moved.data["org_unit"]["code"]), (200, "BARI-PPG-B"))
 
     def test_asset_changes_are_versioned_and_scoped(self):
         c, a = self.cust(), self.asset()
@@ -289,15 +289,15 @@ class RestrictedAndAssetTests(LogisticsBase):
 
     def test_asset_filters(self):
         self.asset("A-1")
-        self.asset("B-2", unit="BARI-ARMY-B")
+        self.asset("B-2", unit="BARI-PPG-B")
         c = self.cust()
         self.assertEqual(c.get(L + "assets/?q=a-1").data["count"], 1)
         self.assertEqual(c.get(L + "assets/?status=issued").data["count"], 0)
-        self.assertEqual(c.get(L + f"assets/?org_unit={self.unit('BARI-ARMY-B').pk}").data["count"], 1)
+        self.assertEqual(c.get(L + f"assets/?org_unit={self.unit('BARI-PPG-B').pk}").data["count"], 1)
 
 
 class ReconciliationTests(LogisticsBase):
-    def start(self, client, unit="BARI-ARMY-A"):
+    def start(self, client, unit="BARI-PPG-A"):
         return client.post(L + "reconciliations/", {"org_unit": str(self.unit(unit).pk)}, format="json")
 
     def count(self, client, rec, answers):
@@ -334,7 +334,7 @@ class ReconciliationTests(LogisticsBase):
 
     def test_rules_and_permissions(self):
         c = self.cust()
-        self.assertIn("nothing_to_reconcile", self.codes(self.start(c, "BARI-ARMY-B"), "org_unit"))
+        self.assertIn("nothing_to_reconcile", self.codes(self.start(c, "BARI-PPG-B"), "org_unit"))
         self.line()
         self.assertEqual(self.start(self.who("chief", "regional_chief", "BARI")).status_code, 403)  # no logistics.reconcile
         self.assertEqual(self.start(self.nug()).status_code, 403)  # wrong region
@@ -372,8 +372,8 @@ class ReconciliationTests(LogisticsBase):
 
 class SummaryTests(LogisticsBase):
     def test_summary_is_scoped_and_hides_restricted_rows(self):
-        self.line("BARI-ARMY-A", qty=3, reorder=5)
-        self.line("NUGAAL-ARMY-A", qty=7)
+        self.line("BARI-PPG-A", qty=3, reorder=5)
+        self.line("NUGAAL-PPG-A", qty=7)
         self.asset("V-1")
         self.asset("RX-1", cat="restricted_equipment")
         rows = lambda r: {(x["category"]["code"], x["region"]["code"]): x for x in r.data["rows"]}
