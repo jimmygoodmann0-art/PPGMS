@@ -22,3 +22,16 @@ Twice a day (default 09:00 and 16:00 Garowe time) the system texts an attendance
 5. Check the setup any time: `GET /api/v1/internal/attendance-reports/run/` with header `X-Cron-Token` shows the provider status, fine rule and recipients (numbers masked).
 
 Every SMS is logged (who, when, status, masked number, text) in `attendance_report_deliveries`; a repeated trigger never sends the same report twice, and a failed send is retried on the next run.
+
+## The complete PDF report on WhatsApp (commander and Horin leaders)
+The SMS stays short (totals only). The commander also gets a **complete PDF** by WhatsApp for the whole Guard, and each Horin leader gets the same PDF for **their own Horin only**: summary, every Horin and unit, **every absent soldier by rank, name, number, Horin, unit, reason and fine status**, who is on leave, who has no attendance recorded, who is suspended or jailed, and which units recorded nothing. The morning PDF is "so far"; the afternoon one is final, with the fines.
+
+Switch it on (Render environment); nothing happens while `PPGMS_WHATSAPP_PROVIDER` is empty:
+- `PPGMS_WHATSAPP_PROVIDER` = `meta` (WhatsApp Cloud API: `PPGMS_WHATSAPP_TOKEN`, `PPGMS_WHATSAPP_PHONE_ID`) or `twilio` (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `PPGMS_WHATSAPP_FROM`).
+- `PPGMS_PUBLIC_URL` = the site address, https, no trailing slash (Render's own address is used if this is empty).
+
+How it works: the provider downloads the PDF from a private link that stops working after 48 hours and holds no names in the address. Every WhatsApp send is logged in `attendance_report_deliveries` with `channel = whatsapp`; a repeat trigger never sends it twice; a refused send is retried at the next run.
+
+**WhatsApp rule you cannot change:** a business can only open a conversation with an approved message template; a PDF sent without one is delivered only if the commander messaged the business number in the previous 24 hours. If sends come back "failed", ask the provider to approve a template or have the commander send a message to the number each day.
+
+Look at a PDF without sending anything: `GET /api/v1/internal/attendance-reports/pdf/?session=afternoon&date=YYYY-MM-DD&unit=PPG-HORIN-ESCORT` with the `X-Cron-Token` header (`unit` defaults to the whole Guard). The dry run (workflow with dry_run = true) also builds the PDF and reports its size.

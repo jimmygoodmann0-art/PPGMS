@@ -2,12 +2,12 @@ import hmac
 import os
 from datetime import date
 
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import daily_report, fines, sms
+from . import daily_pdf, daily_report, fines, sms, whatsapp
 
 
 def _check_token(request):
@@ -42,6 +42,8 @@ class AttendanceReportRunView(APIView):
         return Response({
             "today": daily_report.local_now().date().isoformat(),
             "sms_provider": sms.provider() or "none", "sms_ready": sms.configured(),
+            "whatsapp_provider": whatsapp.provider() or "none", "whatsapp_ready": whatsapp.configured(),
+            "public_url_set": bool(daily_pdf.public_base()),
             "fines": {"enabled": fines.enabled(), "amount_usd": str(fines.fine_amount()),
                       "excused_reasons": sorted(fines.excused_reasons()), "starts": start.isoformat() if start else "with the first afternoon report"},
             "recipients": people})
@@ -62,3 +64,49 @@ class AttendanceReportRunView(APIView):
                 return Response({"code": "future_date", "detail": "date cannot be in the future."}, status=400)
         results = daily_report.run(session, day=day, dry_run=bool(data.get("dry_run")))
         return Response({"session": session, "results": results})
+
+
+def _pdf_response(session, day, unit_code="PPG"):
+    unit = daily_report.report_unit_by_code(unit_code)
+    if unit is None:
+        raise Http404
+    pdf = daily_pdf.build(session, day, unit)
+    resp = HttpResponse(pdf, content_type="application/pdf")
+    resp["Content-Disposition"] = f'inline; filename="{daily_pdf.filename(day, session, unit.code)}"'
+    resp["Cache-Control"] = "no-store"
+    resp["X-Robots-Tag"] = "noindex"
+    return resp
+
+
+class AttendancePdfLinkView(APIView):
+    """The signed link the WhatsApp provider fetches. Valid for 48 hours, readable only with the unguessable token in the address."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_scope = "cron"
+
+    def get(self, request, token):
+        parsed = daily_pdf.read_token(token)
+        if parsed is None:
+            raise Http404
+        return _pdf_response(*parsed)
+
+
+class AttendancePdfPreviewView(APIView):
+    """For the operator: GET ?session=morning&date=YYYY-MM-DD&unit=PPG-HORIN-ESCORT with the X-Cron-Token header returns the PDF
+    (date defaults to today, unit to the whole Guard)."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_scope = "cron"
+
+    def get(self, request):
+        _check_token(request)
+        session = str(request.query_params.get("session", "afternoon")).lower()
+        if session not in daily_report.SESSIONS:
+            raise Http404
+        try:
+            day = date.fromisoformat(request.query_params["date"]) if request.query_params.get("date") else daily_report.local_now().date()
+        except ValueError:
+            raise Http404
+        return _pdf_response(session, day, str(request.query_params.get("unit", "PPG")).upper())

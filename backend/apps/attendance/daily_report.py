@@ -18,7 +18,7 @@ from apps.organization.models import OrganizationalUnit
 from apps.personnel.models import Personnel
 from apps.personnel.services import NOT_SERVING
 
-from . import fines, sms
+from . import fines, sms, whatsapp
 from .models import AttendanceRecord, ReportDelivery
 
 SESSIONS = ("morning", "afternoon")
@@ -35,6 +35,11 @@ def report_units():
     units = [u for u in OrganizationalUnit.objects.filter(branch__code="PPG", active=True).order_by("path")
              if u.code == "PPG" or (u.code.startswith("PPG-HORIN-") and u.code.count("-") == 2)]
     return units
+
+
+def report_unit_by_code(code):
+    """One of the report units (the Guard command or a Horin) by code, else None: a link can never ask for any other unit."""
+    return next((u for u in report_units() if u.code == code), None)
 
 
 def _env_recipients():
@@ -146,6 +151,51 @@ def compose(session, day, unit, fig, fine_count, fine_total):
     return sms.gsm_safe(text)[:MAX_CHARS]
 
 
+def _whatsapp_pdf(session, day, unit, people, fig, dry_run, results):
+    """The complete PDF report on WhatsApp: the whole Guard for the commander, one Horin for each Horin leader. The SMS stays short;
+    the PDF carries the names."""
+    from . import daily_pdf  # imported here: daily_pdf itself imports this module
+
+    name = daily_pdf.filename(day, session, unit.code)
+    caption = (f"{_short_unit(unit.code)} {session} attendance {day:%a %d %b}: Present {fig['present']}, Absent {fig['absent']}, "
+               f"Leave {fig['on_leave']}, Not recorded {fig['not_recorded']}. Full report attached.")
+    for person, label in people:
+        phone = sms.normalize_phone(person.phone)
+        row = {"unit": unit.code, "channel": "whatsapp", "recipient": f"{person.full_name} ({label})"}
+        if dry_run:
+            pdf = daily_pdf.build(session, day, unit)  # proves the PDF builds; nothing is sent and the link is not shown
+            results.append({**row, "status": "dry_run", "phone": sms.mask(phone) or "no valid number", "pdf": name, "pdf_bytes": len(pdf),
+                            "whatsapp_ready": whatsapp.configured()})
+            continue
+        key = {"report_date": day, "session": session, "org_unit": unit, "recipient": person, "channel": "whatsapp"}
+        if ReportDelivery.objects.filter(**key, status=ReportDelivery.Status.SENT).exists():
+            results.append({**row, "status": "already_sent"})
+            continue
+        status, detail = ReportDelivery.Status.SENT, ""
+        if not phone:
+            status, detail = ReportDelivery.Status.SKIPPED, "no valid phone number"
+        elif not whatsapp.configured():
+            status, detail = ReportDelivery.Status.SKIPPED, "WhatsApp provider not configured"
+        elif not daily_pdf.public_base():
+            status, detail = ReportDelivery.Status.SKIPPED, "PPGMS_PUBLIC_URL is not set"
+        else:
+            try:
+                daily_pdf.build(session, day, unit)  # fail early (and never send a link to a report that cannot be built)
+                detail = whatsapp.send_document(phone, daily_pdf.signed_link(session, day, unit.code), name, caption) or ""
+            except sms.SmsError as exc:
+                status, detail = ReportDelivery.Status.FAILED, str(exc)[:300]
+        prior = ReportDelivery.objects.filter(**key).exclude(status=ReportDelivery.Status.SENT).first()
+        fields = dict(recipient_name=person.full_name, phone_masked=sms.mask(phone), status=status, detail=detail, segments=1,
+                      body=f"PDF {name}")
+        if prior:
+            for k, v in fields.items():
+                setattr(prior, k, v)
+            prior.save()
+        else:
+            ReportDelivery.objects.create(**key, **fields)
+        results.append({**row, "status": status, "detail": detail})
+
+
 def run(session, day=None, dry_run=False):
     """Build and send the session's reports. Returns one dict per (unit, recipient)."""
     if session not in SESSIONS:
@@ -166,7 +216,7 @@ def run(session, day=None, dry_run=False):
             if dry_run:
                 results.append({**row, "status": "dry_run", "phone": sms.mask(phone) or "no valid number", "body": body})
                 continue
-            key = {"report_date": day, "session": session, "org_unit": unit, "recipient": person}
+            key = {"report_date": day, "session": session, "org_unit": unit, "recipient": person, "channel": "sms"}
             if ReportDelivery.objects.filter(**key, status=ReportDelivery.Status.SENT).exists():
                 results.append({**row, "status": "already_sent"})
                 continue
@@ -190,6 +240,8 @@ def run(session, day=None, dry_run=False):
             else:
                 ReportDelivery.objects.create(**key, **fields)
             results.append({**row, "status": status, "detail": detail})
+        if whatsapp.provider():  # opt-in: nothing happens until PPGMS_WHATSAPP_PROVIDER is set
+            _whatsapp_pdf(session, day, unit, people, fig, dry_run, results)
     if not dry_run:
         counts = {}
         for r in results:

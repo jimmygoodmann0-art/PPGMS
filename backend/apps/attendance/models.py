@@ -83,6 +83,7 @@ class ReportDelivery(models.Model):
     detail = models.CharField(max_length=300, blank=True)
     segments = models.PositiveSmallIntegerField(default=1)
     body = models.TextField(blank=True)
+    channel = models.CharField(max_length=10, default="sms")  # sms | whatsapp (the PDF for the commander)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -90,6 +91,6 @@ class ReportDelivery(models.Model):
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["report_date", "session"], name="att_report_day_idx")]
         constraints = [
-            models.UniqueConstraint(fields=["report_date", "session", "org_unit", "recipient"], condition=models.Q(status="sent"),
+            models.UniqueConstraint(fields=["report_date", "session", "org_unit", "recipient", "channel"], condition=models.Q(status="sent"),
                                     name="att_report_sent_once"),
         ]
