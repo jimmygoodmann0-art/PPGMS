@@ -9,7 +9,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('attendance', '0001_initial'),
-        ('organization', '0017_report_delivery'),
+        ('organization', '0016_rename_branch_code_to_ppg'),
         ('personnel', '0012_strength_snapshot'),
     ]
 
