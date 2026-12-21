@@ -1,0 +1,24 @@
+# Daily attendance SMS reports and the attendance fine
+
+Twice a day (default 09:00 and 16:00 Garowe time) the system texts an attendance report to the leader of each Horin and to the commander of the Guard (PPG). A soldier who is absent without an accepted excuse is fined $5 for that day, deducted from salary.
+
+## What the reports say
+- **Horin leader**: his Horin and everything under it: serving, present, absent, on leave, not recorded, suspended/jailed, and the names of the absent.
+- **PPG commander**: the whole Guard, with one line per Horin, plus totals and fines.
+- **Morning** = attendance recorded so far. **Afternoon** = the closing figures, including **who is fined today** and which units recorded nothing.
+- Figures come only from saved attendance records and the personnel register.
+
+## The fine
+- Charged when the soldier's *current* record for the day is **absent** with no reason or an unexcused reason. Default excused reasons: `illness`, `official_duty` (change with `PPGMS_FINE_EXCUSED_REASONS`). **On leave** is never fined. A day nobody recorded is not fined; the report chases the commander instead.
+- At most one fine per soldier per day. If the commander amends a wrong "absent", the fine disappears by itself (it is worked out from the current records, never stored).
+- The monthly payroll run deducts it (`PPGMS_ATTENDANCE_FINE_USD`, default 5) when it is prepared. The deduction never takes pay below zero, is skipped for salaries not in USD (flagged for the payroll officer) and for a soldier who died that month.
+- Fines start on `PPGMS_ATTENDANCE_FINES_FROM` (YYYY-MM-DD) or, if that is empty, the day of the first afternoon report run. `PPGMS_ATTENDANCE_FINES=0` switches fining off.
+
+## Setting it up (Render + GitHub, no shell needed)
+1. **SMS provider** (Render environment): `PPGMS_SMS_PROVIDER` = `twilio`, `africastalking` or `http`, with that provider's variables (see `apps/attendance/sms.py`). Test with one number first: whether a provider reaches a Somali network is for the provider to confirm.
+2. **Recipients**: by default the most senior active person with a phone number directly in the Guard command and in each Horin. To name them: `PPGMS_REPORT_RECIPIENTS="PPG=SERVICE_NO;PPG-HORIN-ESCORT=NO1;PPG-HORIN-RESERVE=NO2"`. Their phone numbers come from their personnel record (international format, `+252...`).
+3. **Scheduler token**: `PPGMS_CRON_TOKEN` on Render, 24+ random characters.
+4. **GitHub secrets** `PPGMS_URL` (site address) and `PPGMS_CRON_TOKEN` (same value). The workflow `.github/workflows/attendance-reports.yml` then runs at 06:00 and 13:00 UTC. Use **Actions > Attendance SMS reports > Run workflow** with `dry_run = true` to see the messages without sending.
+5. Check the setup any time: `GET /api/v1/internal/attendance-reports/run/` with header `X-Cron-Token` shows the provider status, fine rule and recipients (numbers masked).
+
+Every SMS is logged (who, when, status, masked number, text) in `attendance_report_deliveries`; a repeated trigger never sends the same report twice, and a failed send is retried on the next run.

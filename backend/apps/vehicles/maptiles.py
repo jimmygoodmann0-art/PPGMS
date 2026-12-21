@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 
 from django.conf import settings
-from django.http import FileResponse, HttpResponse
+from django.http import FileResponse, HttpResponse, StreamingHttpResponse
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -31,14 +31,30 @@ def _allowed(user):
     return scope.unit_scope_q(user, "vehicles.view", "org_unit__") is not None
 
 
+def _stream(path, start, length, chunk=256 * 1024):
+    """Yield exactly `length` bytes from `start`, a chunk at a time, so a large range never sits in memory."""
+    with open(path, "rb") as fh:
+        fh.seek(start)
+        left = length
+        while left > 0:
+            data = fh.read(min(chunk, left))
+            if not data:
+                break
+            yield data
+            left -= len(data)
+
+
 class MapConfigView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
         p = tiles_path()
         ok = _allowed(request.user) and p.is_file()
+        sat = None
+        if settings.MAP_SATELLITE_URL:  # optional outside imagery; the browser only contacts it after the user picks "Satellite"
+            sat = {"url": settings.MAP_SATELLITE_URL, "attribution": settings.MAP_SATELLITE_ATTRIBUTION, "max_zoom": settings.MAP_SATELLITE_MAX_ZOOM}
         return Response({"available": bool(ok), "url": "/api/v1/map/puntland.pmtiles", "bounds": BOUNDS, "attribution": ATTRIBUTION,
-                        "centre": [48.4845, 8.4054], "zoom": 7, "max_zoom": 14})
+                        "centre": [48.4845, 8.4054], "zoom": 7, "max_zoom": 14, "satellite": sat})
 
 
 class MapTilesView(APIView):
@@ -81,12 +97,9 @@ class MapTilesView(APIView):
         if start >= size or start > end:
             return HttpResponse(status=416, headers={"Content-Range": f"bytes */{size}"})
         length = end - start + 1
-        with open(p, "rb") as fh:
-            fh.seek(start)
-            data = fh.read(length)
-        r = HttpResponse(data, status=206, content_type="application/octet-stream")
+        r = StreamingHttpResponse(_stream(p, start, length), status=206, content_type="application/octet-stream")
         for k, v in base.items():
             r[k] = v
         r["Content-Range"] = f"bytes {start}-{end}/{size}"
-        r["Content-Length"] = str(len(data))
+        r["Content-Length"] = str(length)
         return r

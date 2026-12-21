@@ -1,0 +1,62 @@
+name: Attendance SMS reports (morning and afternoon)
+
+# Asks the live site to send the morning and afternoon attendance report by SMS to the Horin leaders and the PPG commander.
+# GitHub's scheduler can start a few minutes late, which is fine. The send is safe to repeat: nobody is texted the same report twice.
+# Times are UTC; Garowe is UTC+3, so 06:00 UTC = 09:00 and 13:00 UTC = 16:00 in Garowe. Change the two cron lines to move them.
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   PPGMS_URL         the site address, e.g. https://ppgms-c8vi.onrender.com   (no trailing slash)
+#   PPGMS_CRON_TOKEN  the same value as PPGMS_CRON_TOKEN on Render (24+ characters)
+# A free Render service sleeps when idle; the retries below give it time to wake up.
+
+on:
+  schedule:
+    - cron: "0 6 * * *"    # morning report, 09:00 Garowe
+    - cron: "0 13 * * *"   # afternoon report, 16:00 Garowe
+  workflow_dispatch:
+    inputs:
+      session:
+        description: "morning or afternoon"
+        required: true
+        default: "morning"
+      dry_run:
+        description: "true = only show the messages, send nothing"
+        required: false
+        default: "true"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: attendance-reports
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      URL: ${{ secrets.PPGMS_URL }}
+      TOKEN: ${{ secrets.PPGMS_CRON_TOKEN }}
+    steps:
+      - name: Work out which report this is
+        id: pick
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "session=${{ github.event.inputs.session }}" >> "$GITHUB_OUTPUT"
+            echo "dry=${{ github.event.inputs.dry_run }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "0 6 * * *" ]; then
+            echo "session=morning" >> "$GITHUB_OUTPUT"; echo "dry=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "session=afternoon" >> "$GITHUB_OUTPUT"; echo "dry=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Ask the site to send it
+        run: |
+          set -e
+          test -n "$URL" && test -n "$TOKEN" || { echo "Set the PPGMS_URL and PPGMS_CRON_TOKEN repository secrets."; exit 1; }
+          DRY=false; [ "${{ steps.pick.outputs.dry }}" = "true" ] && DRY=true
+          curl -fsS --retry 4 --retry-delay 20 --retry-all-errors --max-time 180 -X POST \
+            -H "X-Cron-Token: $TOKEN" -H "Content-Type: application/json" \
+            -d "{\"session\":\"${{ steps.pick.outputs.session }}\",\"dry_run\":$DRY}" \
+            "$URL/api/v1/internal/attendance-reports/run/" | tee result.json
+          echo

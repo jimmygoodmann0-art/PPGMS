@@ -22,7 +22,8 @@ server {
     add_header X-Frame-Options "DENY" always;
     add_header Referrer-Policy "same-origin" always;
     add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-PVqCcdDSOw6gB97Rm6MrZndgC1CEV1vNsy3KIjxGPiA='; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" always;
+    # https://server.arcgisonline.com is the optional satellite-imagery host (MAP_SATELLITE_URL). Remove it from img-src and connect-src if you switch satellite off or use another provider.
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-PVqCcdDSOw6gB97Rm6MrZndgC1CEV1vNsy3KIjxGPiA='; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https://server.arcgisonline.com; font-src 'self'; connect-src 'self' https://server.arcgisonline.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" always;
 
     # Single-page app (built with `npm run build`)
     root /var/www/ppgms;

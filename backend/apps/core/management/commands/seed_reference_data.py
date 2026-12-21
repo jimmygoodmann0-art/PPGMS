@@ -391,7 +391,7 @@ class Command(BaseCommand):
 
         hq = OU.objects.filter(level=OU.Level.HQ).first() or OU.objects.create(
             code="HQ", name_en="Headquarters", name_so="Xarunta Guud", level=OU.Level.HQ)
-        for name in (REGIONS if opts.get("with_guard_regions") else []):  # the Presidential Guard has no regions
+        for name in (REGIONS if opts.get("with_test_regions") else []):  # the Presidential Guard has no regions
             region = OU.objects.filter(code=name.upper()).first() or OU.objects.create(
                 code=name.upper(), name_en=name, name_so=name, level=OU.Level.REGION, parent=hq)
             for bcode, b in branches.items():

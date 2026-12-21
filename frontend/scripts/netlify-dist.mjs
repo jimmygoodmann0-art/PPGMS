@@ -32,14 +32,22 @@ const html = readFileSync(indexPath, "utf8");
 const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
   .map((m) => `'sha256-${createHash("sha256").update(m[1]).digest("base64")}'`);
 
+// Optional satellite imagery host (same value as the backend's MAP_SATELLITE_URL). Leave unset to keep every request on this site.
+let satOrigin = "";
+if (process.env.MAP_SATELLITE_ORIGIN) {
+  const su = new URL(process.env.MAP_SATELLITE_ORIGIN);
+  if (su.protocol !== "https:") { console.error("MAP_SATELLITE_ORIGIN must be an https origin."); process.exit(1); }
+  satOrigin = ` ${su.origin}`;
+}
+
 const csp = [
   "default-src 'self'",
   `script-src 'self' ${hashes.join(" ")}`.trim(),
   "style-src 'self'",
   "style-src-attr 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  `img-src 'self' data: blob:${satOrigin}`,
   "font-src 'self'",
-  "connect-src 'self'",
+  `connect-src 'self'${satOrigin}`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'none'",

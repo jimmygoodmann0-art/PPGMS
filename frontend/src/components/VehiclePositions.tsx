@@ -270,7 +270,8 @@ export function VehiclePositions({ vehicleId, heading = true }: { vehicleId?: st
           <p className="muted">{t("map.help")}</p>
           <Suspense fallback={<p className="muted" role="status">{t("map.loading")}</p>}>
             <VehicleMap config={mapInfo.data} vehicles={mapVehicles} zones={mapZones} trail={mapTrail} draft={showDraft ? draft : null} picking={picking}
-              onPick={onPick} onMoveCorner={onMoveCorner} fitKey={vehicle || "fleet"} lang={lang} ariaLabel={t("map.aria")} hint={draft.shape === "polygon" ? t("map.hintPolygon") : t("map.hintCircle")} failedText={t("map.failed")} />
+              onPick={onPick} onMoveCorner={onMoveCorner} fitKey={vehicle || "fleet"} lang={lang} ariaLabel={t("map.aria")} hint={draft.shape === "polygon" ? t("map.hintPolygon") : t("map.hintCircle")} failedText={t("map.failed")}
+              mapLabel={t("map.base.map")} satLabel={t("map.base.sat")} satNote={t("map.satNote")} satFailedText={t("map.satFailed")} />
           </Suspense>
         </section>
       )}

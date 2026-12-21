@@ -8,6 +8,7 @@ from django.db.models import Sum
 from django.utils import timezone
 from rest_framework.exceptions import APIException
 
+from apps.attendance import fines as attendance_fines
 from apps.audit.services import record
 from apps.core import crypto
 from apps.core.errors import field_error
@@ -168,6 +169,7 @@ def prepare_run(user, year, month):
         PayrollLine.objects.filter(run=run).delete()  # safe: nothing has been approved or paid on a 'prepared' run
     start, end = _period_start(period), _period_end(period)
     exceptions, lines = [], []
+    fine_days = attendance_fines.fine_days_by_person(start, end)  # unexcused absent days this month (see apps/attendance/fines.py)
     deaths = {r.personnel_id: r.date_of_death for r in DeathRecord.objects.filter(state=DeathRecord.State.CONFIRMED)}
     for person in Personnel.objects.exclude(status__in=(Personnel.Status.RETIRED, Personnel.Status.DISCHARGED)).select_related("org_unit"):
         died_on = deaths.get(person.pk)
@@ -208,6 +210,15 @@ def prepare_run(user, year, month):
                 _add_exception(exceptions, person, "status_deduction_%d_percent" % pct, severity="info")
             else:
                 _add_exception(exceptions, person, "status_needs_decision", severity="warning")
+        days = fine_days.get(person.pk, 0)
+        if days and not death_month and person.status != Personnel.Status.DIED:
+            if profile.currency == attendance_fines.CURRENCY:
+                cut = min(attendance_fines.fine_amount() * days, net)  # a fine never takes the pay below zero
+                if cut > 0:
+                    deductions, net = deductions + cut, net - cut
+                    _add_exception(exceptions, person, "attendance_fines_deducted", severity="info")
+            else:
+                _add_exception(exceptions, person, "attendance_fines_not_applied_currency", severity="warning")
         if death_month:
             _add_exception(exceptions, person, "death_month_full_salary", severity="info")
         lines.append(PayrollLine(run=run, period=period, personnel=person, profile=profile, currency=profile.currency,

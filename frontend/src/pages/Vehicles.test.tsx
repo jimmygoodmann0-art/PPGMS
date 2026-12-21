@@ -35,10 +35,11 @@ beforeEach(() => {
     const path = url.split("?")[0];
     const body: unknown =
       path.endsWith("/auth/csrf/") ? { csrf_token: "t" } :
-      path.endsWith("/map/config/") ? { available: true, url: "/api/v1/map/puntland.pmtiles", bounds: [46.2, 6.5, 51.6, 13.6], attribution: "OSM", centre: [48.5, 8.4], zoom: 7, max_zoom: 14 } :
+      path.endsWith("/map/config/") ? { available: true, url: "/api/v1/map/puntland.pmtiles", bounds: [46.2, 6.5, 51.6, 13.6], attribution: "OSM", centre: [48.5, 8.4], zoom: 7, max_zoom: 14, satellite: null } :
+      path.endsWith("/vehicles/analytics/") ? { total: 0, decommissioned: 0, by_group: [], by_category: [], by_condition: {}, by_status: {}, expenditure: { visible: false, by_currency: [] } } :
       path.endsWith("/vehicle-tracking/silent/") ? { hours: 24, vehicles: [], trackers: [] } :
       path.endsWith("/vehicle-tracking/trail/") ? { points: [], count: 0, truncated: false, distance_km: 0 } :
-      path.endsWith("/vehicle-tracking/geofences/") || path.endsWith("/vehicle-tracking/geofence-events/") ? { results: [] } :
+      path.endsWith("/vehicle-tracking/geofences/") || path.endsWith("/vehicle-tracking/geofence-events/") || path.endsWith("/vehicle-tracking/trackers/") ? { results: [] } :
       path.endsWith("/vehicles/categories/") ? { results: [cat] } :
       path.endsWith("/vehicles/statuses/") ? { results: statuses } :
       path.endsWith("/vehicles/summary/") ? { unit, total: 2, direct: tally, subordinate: { ...tally, total: 0 }, combined: tally, decommissioned: 0, by_child_unit: [{ unit, total: 2, direct: 2 }] } :
@@ -78,13 +79,13 @@ describe("vehicle screens", () => {
     expect(post.body).toMatchObject({ version: 3, status: "on_loan", reason: "Lent to Battalion 2" });
   });
 
-  it("shows tracking inside the vehicle pages, not as a page of its own", async () => {
-    app("/vehicles?view=tracking");
-    expect(await screen.findByText("Last known positions")).toBeTruthy();
-    expect(await screen.findByText("map-stub")).toBeTruthy();  // the self-hosted map, inside the Vehicles page
-    cleanup();
+  it("shows a vehicle's own position history on its page; fleet-wide tracking is its own page", async () => {
     app("/vehicles/11111111-1111-1111-1111-111111111111");
-    expect(await screen.findByText("Position history")).toBeTruthy();
-    expect(calls.some((c) => c.url.includes("/vehicle-tracking/history/") && c.url.includes("vehicle=1111"))).toBe(true);
+    expect(await screen.findByText("Update location")).toBeTruthy();  // the vehicle's page is up
+    await waitFor(() => expect(calls.some((c) => c.url.includes("/vehicle-tracking/history/") && c.url.includes("vehicle=1111"))).toBe(true));
+    cleanup();
+    app("/vehicles");  // the register no longer carries a Tracking tab
+    expect(await screen.findByText(/VEH-000001/)).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: /track/i })).toBeNull();
   });
 });

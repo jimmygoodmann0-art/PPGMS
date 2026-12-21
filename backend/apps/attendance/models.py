@@ -61,3 +61,35 @@ class AttendanceRecord(models.Model):
 
     def delete(self, *args, **kwargs):
         raise AppendOnlyError("Attendance records cannot be deleted; amend them instead.")
+
+
+class ReportDelivery(models.Model):
+    """One SMS of the morning / afternoon attendance report to one recipient. Doubles as the "already sent" memory, so a repeated
+    trigger (a retried scheduler, a manual re-run) never texts the same person the same report twice."""
+
+    class Status(models.TextChoices):
+        SENT = "sent"
+        FAILED = "failed"
+        SKIPPED = "skipped"  # no SMS provider configured, no usable phone number, or a dry run that was recorded
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    report_date = models.DateField()
+    session = models.CharField(max_length=10)  # morning | afternoon
+    org_unit = models.ForeignKey("organization.OrganizationalUnit", on_delete=models.PROTECT, related_name="+")  # the unit the report covers
+    recipient = models.ForeignKey("personnel.Personnel", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    recipient_name = models.CharField(max_length=200, blank=True)
+    phone_masked = models.CharField(max_length=40, blank=True)  # never the full number
+    status = models.CharField(max_length=10, choices=Status.choices)
+    detail = models.CharField(max_length=300, blank=True)
+    segments = models.PositiveSmallIntegerField(default=1)
+    body = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "attendance_report_deliveries"
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["report_date", "session"], name="att_report_day_idx")]
+        constraints = [
+            models.UniqueConstraint(fields=["report_date", "session", "org_unit", "recipient"], condition=models.Q(status="sent"),
+                                    name="att_report_sent_once"),
+        ]

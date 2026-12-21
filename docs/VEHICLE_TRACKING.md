@@ -1,7 +1,9 @@
 # Military vehicle tracking
 
-Tracking is part of the Vehicles feature, not a separate area: **Vehicles → Tracking** tab (all vehicles in your scope) and a
-**Vehicle positions** section on each vehicle's page. There is no separate menu item.
+Tracking has its own page, **Vehicle tracking** (every vehicle in your scope: map, silent vehicles, zones, daily movement report,
+trackers), in the Vehicles section next to the register and the vehicle log, and a **Vehicle positions** section on each vehicle's page.
+Both use the same Puntland map (see VEHICLE_MAP.md). Old links to the former *Vehicles → Tracking* tab (`/vehicles?view=tracking`)
+still work: they open the Vehicle tracking page.
 
 ## Three ways a position arrives
 1. **Typed in** by an officer (latitude, longitude, optional place and note).
@@ -9,7 +11,7 @@ Tracking is part of the Vehicles feature, not a separate area: **Vehicles → Tr
 3. **From a fitted GPS tracker**, usually through a Traccar server forwarding to `/api/v1/tracker/feed/`.
 
 ## Linking a tracker (needs `vehicles.edit`)
-Open the vehicle (or the Tracking tab), enter the tracker's device ID (IMEI) and choose *Link tracker*. The forwarding address with its
+Open the vehicle (or the Vehicle tracking page), enter the tracker's device ID (IMEI) and choose *Link tracker*. The forwarding address with its
 key is shown **once**; only a hash is kept. Switch the link off at any time; a switched-off key stops working immediately.
 The key can only add positions for its own vehicle. One active link per device.
 

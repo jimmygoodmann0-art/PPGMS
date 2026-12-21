@@ -84,8 +84,6 @@ export function Vehicles() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [registering, setRegistering] = useState(false);
-  const tracking = sp.get("view") === "tracking";
-  const setView = (v: "" | "tracking") => { const n = new URLSearchParams(sp); if (v) n.set("view", v); else n.delete("view"); setSp(n); };
   const cats = useFetch<{ results: Cat[] }>("/vehicles/categories/");
   const models = useFetch<Page<RefModel>>("/equipment/", { kind: "vehicle_model", page_size: 100 });
   const st = useStatuses();
@@ -122,11 +120,6 @@ export function Vehicles() {
   return (
     <>
       <PageHeader title={t("veh.title")} actions={can("vehicles.create") && !registering ? <button type="button" onClick={() => setRegistering(true)}><Icon name="plus" size={16} /><span>{t("veh.register")}</span></button> : undefined} />
-      <div className="row" role="tablist">
-        <button type="button" role="tab" aria-selected={!tracking} className={tracking ? "secondary" : ""} onClick={() => setView("")}>{t("veh.tab.register")}</button>
-        <button type="button" role="tab" aria-selected={tracking} className={tracking ? "" : "secondary"} onClick={() => setView("tracking")}>{t("veh.tab.tracking")}</button>
-      </div>
-      {tracking ? <VehiclePositions /> : <>
       <ErrorNotice error={list.error ?? summary.error} />
       <FilterBar
         search={{ value: q, label: t("veh.search"), onChange: reset(setQ) }}
@@ -162,7 +155,6 @@ export function Vehicles() {
       <DataTable id="vehicles" caption={t("veh.title")} columns={columns} rows={list.data?.results} rowKey={(v) => v.id}
                  loading={list.loading} filtered={filtered} onReset={resetAll} empty={{ icon: "truck", title: t("veh.none") }}
                  page={page} count={list.data?.count} pageSize={pageSize} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(1); }} />
-      </>}
     </>
   );
 }

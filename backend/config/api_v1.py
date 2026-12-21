@@ -5,6 +5,7 @@ from rest_framework.routers import DefaultRouter
 
 from apps.accounts import views as acc
 from apps.accounts.setup_views import SetupAdminView, SetupStatusView
+from apps.attendance.report_views import AttendanceReportRunView
 from apps.core.views import LiveView, ReadyView, ProfileView, SystemStatusView, HealthCheckView, TestEmailView, BackupHeartbeatView
 from apps.audit.views import AuditEventViewSet
 from apps.dashboard.views import DashboardActivityView, DashboardView, DueSoonView
@@ -110,6 +111,7 @@ router.register("inventories", InventoryViewSet, basename="inventory")
 
 urlpatterns = [
     path("setup/status/", SetupStatusView.as_view()),
+    path("internal/attendance-reports/run/", AttendanceReportRunView.as_view()),
     path("setup/admin/", SetupAdminView.as_view()),
     path("auth/csrf/", acc.CsrfView.as_view()),
     path("auth/login/", acc.LoginView.as_view()),

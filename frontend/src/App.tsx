@@ -16,7 +16,9 @@ import { Ammunition } from "./pages/Ammunition";
 import { Weapons } from "./pages/Weapons";
 import { Inventories } from "./pages/Inventories";
 import { Ppe } from "./pages/Ppe";
-import { VehicleDetail, Vehicles } from "./pages/Vehicles";
+import { VehicleDetail } from "./pages/Vehicles";
+import { VehicleTracking } from "./pages/VehicleTracking";
+import { VehiclesEntry } from "./pages/VehiclesEntry";
 import { Equipment, EquipmentDetail } from "./pages/Equipment";
 import { VehicleLog } from "./pages/VehicleLog";
 import { Leave } from "./pages/Leave";
@@ -102,9 +104,10 @@ export default function App() {
         <Route path="attendance" element={<Attendance />} />
         <Route path="weapons" element={<Weapons />} />
         <Route path="inventories" element={<Inventories />} />
-        <Route path="vehicles" element={<Vehicles />} />
+        <Route path="vehicles" element={<VehiclesEntry />} />
         <Route path="vehicles/:id" element={<VehicleDetail />} />
         <Route path="vehicle-log" element={<VehicleLog />} />
+        <Route path="vehicle-tracking" element={<VehicleTracking />} />
         <Route path="leave" element={<Leave />} />
         <Route path="promotion" element={<Promotion />} />
         <Route path="fitness" element={<Fitness />} />

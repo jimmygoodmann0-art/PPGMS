@@ -5,12 +5,13 @@ import { Protocol } from "pmtiles";
 import { boundsOf, circleRing, finite, polygonRing, type LatLon } from "./mapShapes";
 
 /**
- * The self-hosted map: one Puntland PMTiles file served by this server (/api/v1/map/puntland.pmtiles), drawn in the browser with
+ * The self-hosted map (optionally with an outside satellite layer, requested only after the user switches to it): one Puntland PMTiles file served by this server (/api/v1/map/puntland.pmtiles), drawn in the browser with
  * MapLibre. Nothing is requested from any other site. Shows the latest vehicle positions, a route trail, circle and polygon zones,
  * and (while `picking`) lets the user click to place a zone's centre or corners. Loaded on demand (React.lazy) so the rest of the
  * app does not carry the map library.
  */
-export interface MapConfig { url: string; bounds: [number, number, number, number]; attribution: string; centre: [number, number]; zoom: number; max_zoom: number }
+export interface MapSatellite { url: string; attribution: string; max_zoom: number }
+export interface MapConfig { url: string; bounds: [number, number, number, number]; attribution: string; centre: [number, number]; zoom: number; max_zoom: number; satellite?: MapSatellite | null }
 export interface MapVehicle { id: string; label: string; lat: number; lon: number; stale: boolean; detail: string }
 export interface MapZone { id: string; name: string; active: boolean; shape: "circle" | "polygon"; lat: number; lon: number; radius_m: number; points: LatLon[] }
 export interface MapDraft { shape: "circle" | "polygon"; points: LatLon[]; radius: number }
@@ -28,6 +29,11 @@ export interface MapProps {
   ariaLabel: string;
   hint: string;
   failedText: string;
+  /** Optional satellite toggle texts. The toggle appears only when the server config carries `satellite`. */
+  mapLabel?: string;
+  satLabel?: string;
+  satNote?: string;
+  satFailedText?: string;
 }
 
 type MLMap = InstanceType<typeof maplibregl.Map>;
@@ -48,6 +54,8 @@ function ensureProtocol() {
 
 type Fc = { type: "FeatureCollection"; features: unknown[] };
 const empty: Fc = { type: "FeatureCollection", features: [] };
+/** Seasonal (intermittent) water: `intermittent` is a number on waterways and a string on water polygons, so compare as text. */
+const seasonal = ["==", ["to-string", ["coalesce", ["get", "intermittent"], 0]], "1"];
 const roads = (names: string[]) => ["match", ["get", "class"], names, true, false];
 
 /** Basic OpenMapTiles-schema style. No text layers (a self-hosted font server is not needed): place names are drawn as HTML labels. */
@@ -62,8 +70,11 @@ function buildStyle(config: MapConfig) {
       { id: "landcover", type: "fill", source: src, "source-layer": "landcover", paint: { "fill-color": ["match", ["get", "class"], ["wood", "forest"], "#D5E2C6", ["grass", "farmland"], "#E2EAD0", ["sand"], "#EFE6C8", "#E6EBDC"], "fill-opacity": 0.8 } },
       { id: "landuse", type: "fill", source: src, "source-layer": "landuse", paint: { "fill-color": ["match", ["get", "class"], ["residential", "suburb", "neighbourhood"], "#E7E2D8", ["industrial", "commercial", "retail"], "#E0DCD2", ["cemetery"], "#D8E0D0", ["military"], "#E6DCD2", "#E8E6DE"], "fill-opacity": 0.7 } },
       { id: "park", type: "fill", source: src, "source-layer": "park", paint: { "fill-color": "#D3E3C3", "fill-opacity": 0.6 } },
-      { id: "water", type: "fill", source: src, "source-layer": "water", paint: { "fill-color": "#A9C8E4" } },
-      { id: "waterway", type: "line", source: src, "source-layer": "waterway", paint: { "line-color": "#A9C8E4", "line-width": zoomW(0.4, 1, 2) } },
+      // Water that only flows or fills in the wet season (wadis, seasonal lakes) is drawn paler with a dashed edge; permanent water stays solid.
+      { id: "water", type: "fill", source: src, "source-layer": "water", paint: { "fill-color": ["case", seasonal, "#CFE0EE", "#A9C8E4"] } },
+      { id: "water-seasonal-line", type: "line", source: src, "source-layer": "water", filter: seasonal, paint: { "line-color": "#7FA7C9", "line-width": 1, "line-dasharray": [3, 2] } },
+      { id: "waterway", type: "line", source: src, "source-layer": "waterway", filter: ["!", seasonal], paint: { "line-color": "#A9C8E4", "line-width": zoomW(0.4, 1, 2) } },
+      { id: "waterway-seasonal", type: "line", source: src, "source-layer": "waterway", filter: seasonal, paint: { "line-color": "#8FB4D6", "line-width": zoomW(0.4, 1, 2), "line-dasharray": [3, 2] } },
       { id: "aeroway", type: "fill", source: src, "source-layer": "aeroway", paint: { "fill-color": "#DAD6CC" } },
       { id: "building", type: "fill", source: src, "source-layer": "building", minzoom: 13, paint: { "fill-color": "#D5CFC4", "fill-opacity": 0.9 } },
       { id: "road-minor-casing", type: "line", source: src, "source-layer": "transportation", minzoom: 11, filter: roads(["minor", "service", "track", "path"]), layout: { "line-cap": "round" }, paint: { "line-color": "#C9C2B4", "line-width": zoomW(0.5, 2.4, 6) } },
@@ -80,6 +91,8 @@ export default function VehicleMap(props: MapProps) {
   const mapRef = useRef<MLMap | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [base, setBase] = useState<"map" | "sat">("map");
+  const [satError, setSatError] = useState(false);
   const live = useRef(props);
   live.current = props;
   const vehicleMarkers = useRef<MLMarker[]>([]);
@@ -116,7 +129,10 @@ export default function VehicleMap(props: MapProps) {
     map.touchZoomRotate.disableRotation();
 
     const layer = (l: Record<string, unknown>) => map.addLayer(l as never);
-    map.on("error", () => { if (!map.isStyleLoaded()) setFailed(true); });
+    map.on("error", ((e: { sourceId?: string }) => {
+      if (e?.sourceId === "sat") { setSatError(true); return; }  // imagery trouble never takes the base map down
+      if (!map.isStyleLoaded()) setFailed(true);
+    }) as never);
     map.on("load", () => {
       map.addSource("zones", { type: "geojson", data: empty as never });
       map.addSource("trail", { type: "geojson", data: empty as never });
@@ -153,7 +169,8 @@ export default function VehicleMap(props: MapProps) {
         for (const f of map.querySourceFeatures("osm", { sourceLayer: "place" })) {
           const p = (f.properties ?? {}) as Record<string, unknown>;
           const cls = String(p.class ?? "");
-          const name = String(p.name ?? "");
+          // the tiles carry the name only as "name:latin" (see the PMTiles metadata), so read that first, then plain "name"
+          const name = String(p["name:latin"] ?? p.name ?? "");
           if (!name || !(cls in rankOf) || z < minZoom[cls] || f.geometry.type !== "Point") continue;
           const [lon, lat] = f.geometry.coordinates as [number, number];
           if (!b.contains([lon, lat]) || seen.has(name)) continue;
@@ -188,6 +205,29 @@ export default function VehicleMap(props: MapProps) {
     // the map is created once for this config; everything else flows in through the effects below
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.config.url]);
+
+  // ---- base layer: street map or satellite -----------------------------------------------------------------------------------
+  // The imagery source is added only when the user switches to Satellite (no outside request before that) and removed again on
+  // switching back. Roads, zones, trail and vehicles stay on top; the flat colour layers are hidden while imagery is shown.
+  const sat = props.config.satellite ?? null;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    const on = base === "sat" && !!sat;
+    const flat = ["bg", "landcover", "landuse", "park", "water", "water-seasonal-line", "waterway", "waterway-seasonal", "aeroway", "building"];
+    if (on && sat && !map.getSource("sat")) {
+      map.addSource("sat", { type: "raster", tiles: [sat.url], tileSize: 256, maxzoom: sat.max_zoom, attribution: sat.attribution } as never);
+      map.addLayer({ id: "sat-raster", type: "raster", source: "sat" } as never, "road-minor-casing");
+    }
+    if (!on) {
+      if (map.getLayer("sat-raster")) map.removeLayer("sat-raster");
+      if (map.getSource("sat")) map.removeSource("sat");
+    }
+    flat.forEach((id) => { if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "none" : "visible"); });
+    const fade: [string, number][] = [["road-minor-casing", 0.25], ["road-minor", 0.55], ["road-major-casing", 0.5], ["road-major", 0.8]];
+    fade.forEach(([id, o]) => { if (map.getLayer(id)) map.setPaintProperty(id, "line-opacity", on ? o : 1); });
+    placeKey.current = "";  // redraw place labels (their colour depends on the base)
+  }, [ready, base, sat]);
 
   // ---- zones ----------------------------------------------------------------------------------------------------------------
   useEffect(() => {
@@ -287,8 +327,16 @@ export default function VehicleMap(props: MapProps) {
 
   if (failed) return <p role="alert" className="muted">{props.failedText}</p>;
   return (
-    <div className="map-wrap">
+    <div className={`map-wrap${base === "sat" ? " map-sat" : ""}`}>
       <div ref={box} className="map-box" role="region" aria-label={props.ariaLabel} />
+      {sat && ready && (
+        <div className="map-base" role="group" aria-label={`${props.mapLabel ?? "Map"} / ${props.satLabel ?? "Satellite"}`}>
+          <button type="button" aria-pressed={base === "map"} onClick={() => { setBase("map"); setSatError(false); }}>{props.mapLabel ?? "Map"}</button>
+          <button type="button" aria-pressed={base === "sat"} onClick={() => { setSatError(false); setBase("sat"); }}>{props.satLabel ?? "Satellite"}</button>
+        </div>
+      )}
+      {base === "sat" && props.satNote && <p className="muted map-sat-note" role="status">{props.satNote}</p>}
+      {base === "sat" && satError && <p className="map-sat-note" role="alert">{props.satFailedText ?? "Satellite imagery could not be loaded."}</p>}
       {props.picking && <p className="map-hint" role="status">{props.hint}</p>}
     </div>
   );

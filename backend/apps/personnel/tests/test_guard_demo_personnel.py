@@ -1,4 +1,5 @@
 from collections import Counter
+from unittest import mock
 
 from django.core.management import call_command
 
@@ -9,7 +10,9 @@ from apps.personnel.models import Personnel
 
 class GuardDemoPersonnelTests(BaseApiTest):
     def make(self, n=120):
-        call_command("seed_test_personnel", "--count", str(n), verbosity=0)
+        # the test database also has the legacy regional commands; the Guard has none, so ignore them here
+        with mock.patch("apps.personnel.management.commands.seed_test_personnel._units", return_value=[]):
+            call_command("seed_test_personnel", "--count", str(n), verbosity=0)
         return Personnel.objects.filter(service_number__startswith="TST-")
 
     def test_every_guard_unit_gets_people(self):

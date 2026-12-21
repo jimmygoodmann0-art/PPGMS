@@ -31,9 +31,19 @@ class CorrelationIdMiddleware:
 # Policy for the single-page app itself (the same policy deploy/nginx.conf.example sends). The one inline script is the theme
 # bootstrap in frontend/index.html; its hash must be updated if that script changes. Without this header a Render deployment (which
 # serves the SPA straight from Django) would have no script restrictions at all.
-SPA_CSP = ("default-src 'self'; script-src 'self' 'sha256-PVqCcdDSOw6gB97Rm6MrZndgC1CEV1vNsy3KIjxGPiA='; style-src 'self'; "
-           "style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; "
-           "base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+_SPA_CSP = ("default-src 'self'; script-src 'self' 'sha256-PVqCcdDSOw6gB97Rm6MrZndgC1CEV1vNsy3KIjxGPiA='; style-src 'self'; "
+            "style-src-attr 'unsafe-inline'; img-src 'self' data: blob:{x}; font-src 'self'; connect-src 'self'{x}; worker-src 'self' blob:; object-src 'none'; "
+            "base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+
+
+def spa_csp():
+    """The page policy. The only outside host it ever allows is the optional satellite-imagery provider (MAP_SATELLITE_URL)."""
+    from django.conf import settings
+    origin = getattr(settings, "MAP_SATELLITE_ORIGIN", "")
+    return _SPA_CSP.replace("{x}", f" {origin}" if origin else "")
+
+
+SPA_CSP = spa_csp()  # kept for anything that imports the constant
 
 
 class SecurityHeadersMiddleware:
@@ -49,7 +59,7 @@ class SecurityHeadersMiddleware:
             response.setdefault("Pragma", "no-cache")
             response.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
         elif response.get("Content-Type", "").startswith("text/html"):
-            response.setdefault("Content-Security-Policy", SPA_CSP)
+            response.setdefault("Content-Security-Policy", spa_csp())
         response.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
         response.setdefault("Cross-Origin-Resource-Policy", "same-origin")
         response.setdefault("Cross-Origin-Opener-Policy", "same-origin")
