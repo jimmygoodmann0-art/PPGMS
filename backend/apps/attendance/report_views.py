@@ -42,7 +42,7 @@ class AttendanceReportRunView(APIView):
         return Response({
             "today": daily_report.local_now().date().isoformat(),
             "sms_provider": sms.provider() or "none", "sms_ready": sms.configured(),
-            "whatsapp_provider": whatsapp.provider() or "none", "whatsapp_ready": whatsapp.configured(),
+            "whatsapp_provider": whatsapp.provider() or "none", "whatsapp_ready": whatsapp.configured(), "whatsapp_template": whatsapp.uses_template(),
             "public_url_set": bool(daily_pdf.public_base()),
             "fines": {"enabled": fines.enabled(), "amount_usd": str(fines.fine_amount()),
                       "excused_reasons": sorted(fines.excused_reasons()), "starts": start.isoformat() if start else "with the first afternoon report"},

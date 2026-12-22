@@ -35,3 +35,10 @@ How it works: the provider downloads the PDF from a private link that stops work
 **WhatsApp rule you cannot change:** a business can only open a conversation with an approved message template; a PDF sent without one is delivered only if the commander messaged the business number in the previous 24 hours. If sends come back "failed", ask the provider to approve a template or have the commander send a message to the number each day.
 
 Look at a PDF without sending anything: `GET /api/v1/internal/attendance-reports/pdf/?session=afternoon&date=YYYY-MM-DD&unit=PPG-HORIN-ESCORT` with the `X-Cron-Token` header (`unit` defaults to the whole Guard). The dry run (workflow with dry_run = true) also builds the PDF and reports its size.
+
+### Approved templates (so the report arrives without anyone messaging the number first)
+Without a template, WhatsApp delivers the PDF only to someone who messaged the business number in the previous 24 hours. With an approved template the daily reports arrive on their own. When a template is set it is always used.
+
+**Meta (WhatsApp Cloud API):** in WhatsApp Manager, Message templates, create one: category **Utility**, language English, **Header = Document**, body: `Daily attendance report. {{1}} The full report is attached.` Submit it; approval usually takes minutes to a day. Then set `PPGMS_WHATSAPP_TEMPLATE` to its exact name (for example `attendance_report`) and, if the language is not English, `PPGMS_WHATSAPP_TEMPLATE_LANG` (for example `so`).
+**Twilio:** in Content Template Builder create a **Media** template (document), body: `Daily attendance report. {{1}} The full report is attached.`, media URL `{{2}}`; submit it for WhatsApp approval, then set `PPGMS_WHATSAPP_CONTENT_SID` to its `HX...` ID. The system sends {{1}} = the one-line summary and {{2}} = the PDF link.
+Template wording and the exact fields change over time and were not tested against a live account: if the provider rejects a send, the reason is saved in the delivery log (`status = failed`, `detail`).

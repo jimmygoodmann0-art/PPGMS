@@ -4,6 +4,12 @@ credentials of a WhatsApp Business provider. PPGMS_WHATSAPP_PROVIDER selects it.
   meta    WhatsApp Cloud API:  PPGMS_WHATSAPP_TOKEN (permanent access token), PPGMS_WHATSAPP_PHONE_ID (the sending number's ID)
   twilio  Twilio WhatsApp:     TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, PPGMS_WHATSAPP_FROM (the sender, e.g. +14155238886)
 
+Approved templates (so the report arrives without the person messaging the number first; see docs/ATTENDANCE_SMS_REPORTS.md):
+  meta    PPGMS_WHATSAPP_TEMPLATE (the approved template's name), PPGMS_WHATSAPP_TEMPLATE_LANG (default "en")
+          Template: header = Document, body contains one variable {{1}} (the one-line summary).
+  twilio  PPGMS_WHATSAPP_CONTENT_SID (the approved Content Template, "HX..."); variables sent: {{1}} = summary, {{2}} = PDF link.
+When a template is set it is always used; otherwise a plain document is sent (delivered only inside the 24 hour window).
+
 Both fetch the PDF from a short-lived signed link on this site (see report_views), so PPGMS_PUBLIC_URL (or Render's own address) must be
 set. IMPORTANT, a WhatsApp rule: a business may only start a conversation with an approved message template; free-form documents are
 delivered only to a person who messaged the business number in the last 24 hours. The commander should message the number once a day,
@@ -30,6 +36,16 @@ def configured():
     return False
 
 
+def uses_template():
+    env = os.environ.get
+    return bool(env("PPGMS_WHATSAPP_TEMPLATE") if provider() == "meta" else env("PPGMS_WHATSAPP_CONTENT_SID") if provider() == "twilio" else "")
+
+
+def _variable(text):
+    """Template variables may not contain line breaks, tabs or runs of spaces."""
+    return " ".join(str(text).split())[:300]
+
+
 def send_document(phone, link, filename, caption):
     """Send one PDF by link. Returns a short provider reference; raises SmsError when it fails. Never logs the link."""
     env, p = os.environ.get, provider()
@@ -38,8 +54,15 @@ def send_document(phone, link, filename, caption):
     if not link.startswith("https://"):
         raise SmsError("public link must be https (set PPGMS_PUBLIC_URL)")
     if p == "meta":
-        body = {"messaging_product": "whatsapp", "to": phone.lstrip("+"), "type": "document",
-                "document": {"link": link, "filename": filename, "caption": caption[:900]}}
+        if env("PPGMS_WHATSAPP_TEMPLATE"):
+            body = {"messaging_product": "whatsapp", "to": phone.lstrip("+"), "type": "template",
+                    "template": {"name": env("PPGMS_WHATSAPP_TEMPLATE"), "language": {"code": env("PPGMS_WHATSAPP_TEMPLATE_LANG", "en")},
+                                 "components": [
+                                     {"type": "header", "parameters": [{"type": "document", "document": {"link": link, "filename": filename}}]},
+                                     {"type": "body", "parameters": [{"type": "text", "text": _variable(caption)}]}]}}
+        else:
+            body = {"messaging_product": "whatsapp", "to": phone.lstrip("+"), "type": "document",
+                    "document": {"link": link, "filename": filename, "caption": caption[:900]}}
         status, text = _post(f"https://graph.facebook.com/v20.0/{env('PPGMS_WHATSAPP_PHONE_ID')}/messages", json.dumps(body).encode(),
                              {"Authorization": f"Bearer {env('PPGMS_WHATSAPP_TOKEN')}", "Content-Type": "application/json"})
         if status // 100 != 2:
@@ -50,7 +73,12 @@ def send_document(phone, link, filename, caption):
             return ""
     if p == "twilio":
         sid = env("TWILIO_ACCOUNT_SID")
-        form = {"To": f"whatsapp:{phone}", "From": f"whatsapp:{env('PPGMS_WHATSAPP_FROM')}", "Body": caption[:1500], "MediaUrl": link}
+        form = {"To": f"whatsapp:{phone}", "From": f"whatsapp:{env('PPGMS_WHATSAPP_FROM')}"}
+        if env("PPGMS_WHATSAPP_CONTENT_SID"):
+            form["ContentSid"] = env("PPGMS_WHATSAPP_CONTENT_SID")
+            form["ContentVariables"] = json.dumps({"1": _variable(caption), "2": link})
+        else:
+            form.update({"Body": caption[:1500], "MediaUrl": link})
         auth = base64.b64encode(f"{sid}:{env('TWILIO_AUTH_TOKEN')}".encode()).decode()
         status, text = _post(f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json",
                              urllib.parse.urlencode(form).encode(), {"Authorization": f"Basic {auth}"})
