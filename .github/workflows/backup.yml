@@ -35,7 +35,11 @@ jobs:
           case "$AGE_RECIPIENT" in age1*) ;; *) echo "::error::Secret BACKUP_AGE_RECIPIENT must be an age public key (age1...)"; exit 1;; esac
 
       - name: Install age
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-linux-amd64.tar.gz | tar -xz -C "$RUNNER_TEMP"
+          sudo install "$RUNNER_TEMP/age/age" /usr/local/bin/age
+          age --version
 
       - name: Dump and encrypt
         run: |
