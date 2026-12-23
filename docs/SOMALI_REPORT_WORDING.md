@@ -1,0 +1,78 @@
+# Somali wording of the reports: for checking
+
+These lines are a **draft written without a Somali speaker**. Please ask one to check each line. Mark corrections in the last column; they are then changed in `backend/apps/attendance/report_lang.py`. Words in {braces} are filled in by the system and must stay.
+
+| English | Somali (draft) | Correction |
+|---|---|---|
+| morning | subaxnimo | |
+| afternoon | galabnimo | |
+| PPG {session} ATTENDANCE | PPG XAADIRINTA {session} | |
+| (final) | (kama dambays) | |
+| (so far) | (ilaa hadda) | |
+| PPG (whole Guard) | PPG (Ciidanka oo dhan) | |
+| {n} serving | {n} shaqeynaya | |
+| Present {p}, Absent {a}, Leave {l}, Not recorded {n} | Joogay {p}, Maqan {a}, Fasax {l}, Aan la qorin {n} | |
+| Suspended {s}, Jailed {j} | La hakiyay {s}, Xiran {j} | |
+| Fined today: {c} x ${a} = ${t} | Ganaax maanta: {c} x ${a} = ${t} | |
+| Fined today: none | Ganaax maanta: ma jiro | |
+| Unexcused absent: {c} (${a} fine each at close of day) | Maqan cudurdaar la'aan: {c} (ganaax ${a} midkiiba dhammaadka maalinta) | |
+| No attendance recorded: | Xaadirin lama qorin: | |
+| Absent: | Maqan: | |
+| *excused | *cudurdaar leh | |
+| (+{n} more) | (+{n} kale) | |
+| Absent: {n} (too many to list) | Maqan: {n} (aad bay u badan yihiin) | |
+| {unit} {session} attendance {date}: Present {p}, Absent {a}, Leave {l}, Not recorded {n}. Full report attached. | {unit} xaadirinta {session} {date}: Joogay {p}, Maqan {a}, Fasax {l}, Aan la qorin {n}. Warbixinta oo dhan waa la soo lifaaqay. | |
+| Serving | Shaqeynaya | |
+| Present | Joogay | |
+| Absent | Maqan | |
+| On leave | Fasax | |
+| Leave | Fasax | |
+| Attendance not recorded | Xaadirin aan la qorin | |
+| Suspended / jailed | La hakiyay / xiran | |
+| Fined today | Ganaax maanta | |
+| Unexcused absent (fined at close of day) | Maqan cudurdaar la'aan (ganaax dhammaadka maalinta) | |
+| Summary | Kooban | |
+| Unit | Unug | |
+| Not rec. | Aan la qorin | |
+| - totals | - wadarta | |
+| Number | Lambar | |
+| Rank and name | Darajo iyo magac | |
+| By Horin and unit (each line includes every unit below it) | Horin iyo unug kasta (sadar kasta wuxuu ku jiraa unugyada hoose) | |
+| No reason given | Sabab lama sheegin | |
+| Excused | Cudurdaar leh | |
+| FINED ${a} | GANAAX ${a} | |
+| Fine not started | Ganaaxu weli ma bilaaban | |
+| Fine at close of day | Ganaax dhammaadka maalinta | |
+| Name, number, Horin, unit, reason and fine status. | Magac, lambar, Horin, unug, sabab iyo ganaaxa. | |
+| Reason / fine | Sabab / ganaax | |
+| None | Midna | |
+| On leave, recorded | Fasax la qoray | |
+| Status | Xaalad | |
+| Serving and active, with no attendance record for the day (some may be on approved leave that was not entered). | Shaqeynaya oo aan maanta xaadirin loo qorin (qaar fasax la ansixiyay oo aan la gelin ayaa ku jiri kara). | |
+| Suspended or jailed | La hakiyay ama xiran | |
+| Units that recorded no attendance | Unugyada aan xaadirin qorin | |
+| no record | lama qorin | |
+| Daily attendance report: {date} ({when}) | Warbixinta xaadirinta maalinlaha: {date} ({when}) | |
+| final, afternoon | kama dambays, galabnimo | |
+| morning, so far | subaxnimo, ilaa hadda | |
+| {unit}. Figures come only from saved attendance records and the personnel register. Prepared {when} Garowe time. | {unit}. Tirooyinku waxay ka yimaadeen diiwaanka xaadirinta iyo diiwaanka shaqaalaha oo keliya. La diyaariyay {when} wakhtiga Garoowe. | |
+| {org} - confidential, for official use | {org} - qarsoodi, isticmaalka rasmiga ah | |
+| Attendance reminder: nothing has been recorded today for {unit}. Please record it now. | Xusuusin xaadirin: maanta waxba looma qorin {unit}. Fadlan hadda qor. | |
+| {n} leave request(s) waiting for a decision: {names}. | {n} codsi fasax oo sugaya go'aan: {names}. | |
+| {n} report message(s) did not arrive today: {list}. Check the delivery log. | {n} fariin warbixineed maanta ma gaarin: {list}. Hubi diiwaanka diritaanka. | |
+| Weekly attendance summary: {a} to {b} | Kooban toddobaadka xaadirinta: {a} ilaa {b} | |
+| Monthly fines statement: {month} | Xisaabta ganaaxa bisha: {month} | |
+| Absences | Maqnaanshaha | |
+| Excused absences | Maqnaansho cudurdaar leh | |
+| Unexcused absences | Maqnaansho cudurdaar la'aan | |
+| Fined absences | Maqnaansho la ganaaxay | |
+| Total fines | Wadarta ganaaxa | |
+| By Horin | Horin kasta | |
+| Horin | Horin | |
+| Fines | Ganaax | |
+| Repeat absentees (2 or more absences) | Kuwa soo noqnoqda (2 maqnaansho ama ka badan) | |
+| Unexcused | Cudurdaar la'aan | |
+| Amount | Lacag | |
+| Fines per soldier | Ganaaxa askari kasta | |
+| Check this list before payroll. | Hubi liiskan ka hor mushaharka. | |
+| {title}: {a} absences, total fines ${f}. Full report attached. | {title}: {a} maqnaansho, wadarta ganaaxa ${f}. Warbixinta oo dhan waa la soo lifaaqay. | |

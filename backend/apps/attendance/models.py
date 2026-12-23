@@ -74,7 +74,7 @@ class ReportDelivery(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     report_date = models.DateField()
-    session = models.CharField(max_length=10)  # morning | afternoon
+    session = models.CharField(max_length=10)  # morning | afternoon | reminder | leave | weekly | monthly
     org_unit = models.ForeignKey("organization.OrganizationalUnit", on_delete=models.PROTECT, related_name="+")  # the unit the report covers
     recipient = models.ForeignKey("personnel.Personnel", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     recipient_name = models.CharField(max_length=200, blank=True)

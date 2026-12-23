@@ -42,3 +42,20 @@ Without a template, WhatsApp delivers the PDF only to someone who messaged the b
 **Meta (WhatsApp Cloud API):** in WhatsApp Manager, Message templates, create one: category **Utility**, language English, **Header = Document**, body: `Daily attendance report. {{1}} The full report is attached.` Submit it; approval usually takes minutes to a day. Then set `PPGMS_WHATSAPP_TEMPLATE` to its exact name (for example `attendance_report`) and, if the language is not English, `PPGMS_WHATSAPP_TEMPLATE_LANG` (for example `so`).
 **Twilio:** in Content Template Builder create a **Media** template (document), body: `Daily attendance report. {{1}} The full report is attached.`, media URL `{{2}}`; submit it for WhatsApp approval, then set `PPGMS_WHATSAPP_CONTENT_SID` to its `HX...` ID. The system sends {{1}} = the one-line summary and {{2}} = the PDF link.
 Template wording and the exact fields change over time and were not tested against a live account: if the provider rejects a send, the reason is saved in the delivery log (`status = failed`, `detail`).
+
+## Reminder, alerts, weekly, monthly and Somali
+| What | When (Garowe) | Who gets it |
+|---|---|---|
+| Attendance reminder (nothing recorded for the Horin yet) | 08:30 | that Horin's leader |
+| Leave requests waiting | 09:00, once a day | Horin leader (commander for requests outside a Horin) |
+| Failed-send alert | after any job | `PPGMS_ALERT_PHONE` |
+| Weekly summary PDF | Thursday 17:00 | commander |
+| Monthly fines statement PDF (previous month) | 1st, 09:30 | commander |
+
+Settings (Render):
+- `PPGMS_WHATSAPP_NOTICE_TEMPLATE` = approved Utility template for reminder, leave and alert messages. Body: `PPGMS notice: {{1}} Please check the system.` (no header). Without it these arrive only within 24 hours of the person's last message.
+- `PPGMS_WHATSAPP_PERIOD_TEMPLATE` = optional Document-header template for the weekly and monthly PDFs, body `PPGMS report. {{1}} The full report is attached.` If empty, the daily template is used (its wording says "Daily").
+- `PPGMS_ALERT_PHONE` = your number with country code. The GitHub job also **fails** when a message does not go out, so GitHub emails you.
+- `PPGMS_REPORT_LANG` = `so` for Somali reports and messages (`en` default). The Somali is a draft: see `SOMALI_REPORT_WORDING.md`. WhatsApp template texts stay as approved by Meta; only the filled-in part is Somali.
+
+The alert covers sends that the provider refused or that had no number. It cannot detect a message WhatsApp accepted but never delivered. Run any job by hand: Actions, "Attendance SMS reports", session = `reminder`, `weekly` or `monthly`, dry_run `true`.

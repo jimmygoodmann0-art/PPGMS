@@ -7,7 +7,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import daily_pdf, daily_report, fines, sms, whatsapp
+from . import daily_pdf, daily_report, fines, notices, period_reports, sms, whatsapp
 
 
 def _check_token(request):
@@ -52,8 +52,9 @@ class AttendanceReportRunView(APIView):
         _check_token(request)
         data = request.data if hasattr(request.data, "get") else {}
         session = str(data.get("session", "")).lower()
-        if session not in daily_report.SESSIONS:
-            return Response({"code": "session_invalid", "detail": "session must be morning or afternoon."}, status=400)
+        jobs = daily_report.SESSIONS + ("reminder",) + period_reports.KINDS
+        if session not in jobs:
+            return Response({"code": "session_invalid", "detail": "session must be one of: " + ", ".join(jobs) + "."}, status=400)
         day = None
         if data.get("date"):
             try:
@@ -62,8 +63,19 @@ class AttendanceReportRunView(APIView):
                 return Response({"code": "date_invalid", "detail": "date must be YYYY-MM-DD."}, status=400)
             if day > daily_report.local_now().date():
                 return Response({"code": "future_date", "detail": "date cannot be in the future."}, status=400)
-        results = daily_report.run(session, day=day, dry_run=bool(data.get("dry_run")))
-        return Response({"session": session, "results": results})
+        dry = bool(data.get("dry_run"))
+        today = daily_report.local_now().date()
+        if session == "reminder":
+            results = notices.reminder(day or today, dry_run=dry)
+        elif session in period_reports.KINDS:
+            results = period_reports.run(session, day=day, dry_run=dry)
+        else:
+            results = daily_report.run(session, day=day, dry_run=dry)
+            if session == "morning":
+                results += notices.leave_alerts(day or today, dry_run=dry)
+        alerted = False if dry else notices.alert_operator(results)
+        return Response({"session": session, "results": results, "problems": 0 if dry else len(notices.problems(results)),
+                         "alert_sent": alerted})
 
 
 def _pdf_response(session, day, unit_code="PPG"):
@@ -103,7 +115,7 @@ class AttendancePdfPreviewView(APIView):
     def get(self, request):
         _check_token(request)
         session = str(request.query_params.get("session", "afternoon")).lower()
-        if session not in daily_report.SESSIONS:
+        if session not in daily_report.SESSIONS + period_reports.KINDS:
             raise Http404
         try:
             day = date.fromisoformat(request.query_params["date"]) if request.query_params.get("date") else daily_report.local_now().date()

@@ -20,6 +20,7 @@ from apps.personnel.services import NOT_SERVING
 
 from . import fines, sms, whatsapp
 from .models import AttendanceRecord, ReportDelivery
+from .report_lang import tr
 
 SESSIONS = ("morning", "afternoon")
 MAX_SEGMENTS = 3
@@ -108,7 +109,7 @@ def _short_unit(code):
 
 
 def _title(unit):
-    return "PPG (whole Guard)" if unit.code == "PPG" else unit.code.replace("PPG-", "").replace("-", " ")
+    return tr("PPG (whole Guard)") if unit.code == "PPG" else unit.code.replace("PPG-", "").replace("-", " ")
 
 
 def fine_lines(unit, day, session):
@@ -120,11 +121,11 @@ def fine_lines(unit, day, session):
 
 def compose(session, day, unit, fig, fine_count, fine_total):
     amount = fines.fine_amount()
-    head = f"PPG {session.upper()} ATTENDANCE {day:%a %d %b}" + (" (final)" if session == "afternoon" else " (so far)")
-    lines = [head, f"{_title(unit)}: {fig['serving']} serving",
-             f"Present {fig['present']}, Absent {fig['absent']}, Leave {fig['on_leave']}, Not recorded {fig['not_recorded']}"]
+    head = tr("PPG {session} ATTENDANCE", session=tr(session).upper()) + f" {day:%a %d %b}" + (tr(" (final)") if session == "afternoon" else tr(" (so far)"))
+    lines = [head, f"{_title(unit)}: " + tr("{n} serving", n=fig['serving']),
+             tr("Present {p}, Absent {a}, Leave {l}, Not recorded {n}", p=fig['present'], a=fig['absent'], l=fig['on_leave'], n=fig['not_recorded'])]
     if fig["suspended"] or fig["jailed"]:
-        lines.append(f"Suspended {fig['suspended']}, Jailed {fig['jailed']}")
+        lines.append(tr("Suspended {s}, Jailed {j}", s=fig['suspended'], j=fig['jailed']))
     if unit.code == "PPG":
         for sub in report_units():
             if sub.code != "PPG":
@@ -132,22 +133,22 @@ def compose(session, day, unit, fig, fine_count, fine_total):
                 lines.append(f"{_short_unit(sub.code)}: P{f['present']} A{f['absent']} L{f['on_leave']} N{f['not_recorded']}")
     if fines.enabled() and amount > 0:
         if session == "afternoon":
-            lines.append(f"Fined today: {fine_count} x ${_money(amount)} = ${_money(fine_total)}" if fine_count else "Fined today: none")
+            lines.append(tr("Fined today: {c} x ${a} = ${t}", c=fine_count, a=_money(amount), t=_money(fine_total)) if fine_count else tr("Fined today: none"))
         elif fine_count:
-            lines.append(f"Unexcused absent: {fine_count} (${_money(amount)} fine each at close of day)")
+            lines.append(tr("Unexcused absent: {c} (${a} fine each at close of day)", c=fine_count, a=_money(amount)))
     if fig["silent_units"] and session == "afternoon":
-        lines.append("No attendance recorded: " + ", ".join(_short_unit(c) for c in fig["silent_units"][:6]))
+        lines.append(tr("No attendance recorded: ") + ", ".join(_short_unit(c) for c in fig["silent_units"][:6]))
     names = [f"{a['number']} {_short_name(a['name'])}{'*' if a['excused'] else ''}" for a in fig["absent_list"]]
     text = "\n".join(lines)
     if names and unit.code != "PPG":
         shown = names[:]
         while shown:
-            more = f" (+{len(names) - len(shown)} more)" if len(shown) < len(names) else ""
-            candidate = text + "\nAbsent: " + "; ".join(shown) + more + ("\n*excused" if any("*" in s for s in shown) else "")
+            more = " " + tr("(+{n} more)", n=len(names) - len(shown)) if len(shown) < len(names) else ""
+            candidate = text + "\n" + tr("Absent: ") + "; ".join(shown) + more + ("\n" + tr("*excused") if any("*" in s for s in shown) else "")
             if len(sms.gsm_safe(candidate)) <= MAX_CHARS:
                 return sms.gsm_safe(candidate)
             shown.pop()
-        text += f"\nAbsent: {len(names)} (too many to list)"
+        text += "\n" + tr("Absent: {n} (too many to list)", n=len(names))
     return sms.gsm_safe(text)[:MAX_CHARS]
 
 
@@ -157,8 +158,9 @@ def _whatsapp_pdf(session, day, unit, people, fig, dry_run, results):
     from . import daily_pdf  # imported here: daily_pdf itself imports this module
 
     name = daily_pdf.filename(day, session, unit.code)
-    caption = (f"{_short_unit(unit.code)} {session} attendance {day:%a %d %b}: Present {fig['present']}, Absent {fig['absent']}, "
-               f"Leave {fig['on_leave']}, Not recorded {fig['not_recorded']}. Full report attached.")
+    caption = tr("{unit} {session} attendance {date}: Present {p}, Absent {a}, Leave {l}, Not recorded {n}. Full report attached.",
+                 unit=_short_unit(unit.code), session=tr(session), date=f"{day:%a %d %b}", p=fig['present'], a=fig['absent'],
+                 l=fig['on_leave'], n=fig['not_recorded'])
     for person, label in people:
         phone = sms.normalize_phone(person.phone)
         row = {"unit": unit.code, "channel": "whatsapp", "recipient": f"{person.full_name} ({label})"}

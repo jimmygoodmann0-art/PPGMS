@@ -46,7 +46,45 @@ def _variable(text):
     return " ".join(str(text).split())[:300]
 
 
-def send_document(phone, link, filename, caption):
+def period_template():
+    """Template for the weekly and monthly PDFs. Falls back to the daily one (its wording says "Daily")."""
+    env = os.environ.get
+    return (env("PPGMS_WHATSAPP_PERIOD_TEMPLATE") or env("PPGMS_WHATSAPP_TEMPLATE") if provider() == "meta"
+            else env("PPGMS_WHATSAPP_PERIOD_CONTENT_SID") or env("PPGMS_WHATSAPP_CONTENT_SID"))
+
+
+def send_text(phone, text):
+    """A short notice. With PPGMS_WHATSAPP_NOTICE_TEMPLATE (meta) or PPGMS_WHATSAPP_NOTICE_CONTENT_SID (twilio) it arrives any time;
+    without, only inside the 24 hour window."""
+    env, p = os.environ.get, provider()
+    if not configured():
+        raise SmsError("no_whatsapp_provider")
+    if p == "meta":
+        name = env("PPGMS_WHATSAPP_NOTICE_TEMPLATE")
+        body = {"messaging_product": "whatsapp", "to": phone.lstrip("+")}
+        if name:
+            body.update({"type": "template", "template": {"name": name, "language": {"code": env("PPGMS_WHATSAPP_TEMPLATE_LANG") or "en"},
+                         "components": [{"type": "body", "parameters": [{"type": "text", "text": _variable(text)}]}]}})
+        else:
+            body.update({"type": "text", "text": {"body": text[:1000]}})
+        status, reply = _post(f"https://graph.facebook.com/v20.0/{env('PPGMS_WHATSAPP_PHONE_ID')}/messages", json.dumps(body).encode(),
+                              {"Authorization": f"Bearer {env('PPGMS_WHATSAPP_TOKEN')}", "Content-Type": "application/json"})
+    else:
+        sid = env("TWILIO_ACCOUNT_SID")
+        form = {"To": f"whatsapp:{phone}", "From": f"whatsapp:{env('PPGMS_WHATSAPP_FROM')}"}
+        if env("PPGMS_WHATSAPP_NOTICE_CONTENT_SID"):
+            form.update({"ContentSid": env("PPGMS_WHATSAPP_NOTICE_CONTENT_SID"), "ContentVariables": json.dumps({"1": _variable(text)})})
+        else:
+            form["Body"] = text[:1500]
+        auth = base64.b64encode(f"{sid}:{env('TWILIO_AUTH_TOKEN')}".encode()).decode()
+        status, reply = _post(f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json",
+                              urllib.parse.urlencode(form).encode(), {"Authorization": f"Basic {auth}"})
+    if status // 100 != 2:
+        raise SmsError(f"whatsapp {status}: {reply[:140]}")
+    return ""
+
+
+def send_document(phone, link, filename, caption, template=None):
     """Send one PDF by link. Returns a short provider reference; raises SmsError when it fails. Never logs the link."""
     env, p = os.environ.get, provider()
     if not configured():
@@ -54,9 +92,10 @@ def send_document(phone, link, filename, caption):
     if not link.startswith("https://"):
         raise SmsError("public link must be https (set PPGMS_PUBLIC_URL)")
     if p == "meta":
-        if env("PPGMS_WHATSAPP_TEMPLATE"):
+        name = template or env("PPGMS_WHATSAPP_TEMPLATE")
+        if name:
             body = {"messaging_product": "whatsapp", "to": phone.lstrip("+"), "type": "template",
-                    "template": {"name": env("PPGMS_WHATSAPP_TEMPLATE"), "language": {"code": env("PPGMS_WHATSAPP_TEMPLATE_LANG", "en")},
+                    "template": {"name": name, "language": {"code": env("PPGMS_WHATSAPP_TEMPLATE_LANG") or "en"},
                                  "components": [
                                      {"type": "header", "parameters": [{"type": "document", "document": {"link": link, "filename": filename}}]},
                                      {"type": "body", "parameters": [{"type": "text", "text": _variable(caption)}]}]}}
@@ -74,8 +113,9 @@ def send_document(phone, link, filename, caption):
     if p == "twilio":
         sid = env("TWILIO_ACCOUNT_SID")
         form = {"To": f"whatsapp:{phone}", "From": f"whatsapp:{env('PPGMS_WHATSAPP_FROM')}"}
-        if env("PPGMS_WHATSAPP_CONTENT_SID"):
-            form["ContentSid"] = env("PPGMS_WHATSAPP_CONTENT_SID")
+        content_sid = template or env("PPGMS_WHATSAPP_CONTENT_SID")
+        if content_sid:
+            form["ContentSid"] = content_sid
             form["ContentVariables"] = json.dumps({"1": _variable(caption), "2": link})
         else:
             form.update({"Body": caption[:1500], "MediaUrl": link})

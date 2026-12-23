@@ -1,4 +1,4 @@
-name: Attendance SMS reports (morning and afternoon)
+name: Attendance SMS reports
 
 # Asks the live site to send the morning and afternoon attendance report by SMS to the Horin leaders and the PPG commander.
 # GitHub's scheduler can start a few minutes late, which is fine. The send is safe to repeat: nobody is texted the same report twice.
@@ -11,12 +11,15 @@ name: Attendance SMS reports (morning and afternoon)
 
 on:
   schedule:
-    - cron: "0 6 * * *"    # morning report, 09:00 Garowe
+    - cron: "30 5 * * *"   # reminder to Horin leaders who recorded nothing, 08:30 Garowe
+    - cron: "0 6 * * *"    # morning report and leave-request digest, 09:00 Garowe
     - cron: "0 13 * * *"   # afternoon report, 16:00 Garowe
+    - cron: "0 14 * * 4"   # weekly summary, Thursday 17:00 Garowe
+    - cron: "30 6 1 * *"   # monthly fines statement for last month, the 1st at 09:30 Garowe
   workflow_dispatch:
     inputs:
       session:
-        description: "morning or afternoon"
+        description: "morning, afternoon, reminder, weekly or monthly"
         required: true
         default: "morning"
       dry_run:
@@ -45,10 +48,15 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "session=${{ github.event.inputs.session }}" >> "$GITHUB_OUTPUT"
             echo "dry=${{ github.event.inputs.dry_run }}" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event.schedule }}" = "0 6 * * *" ]; then
-            echo "session=morning" >> "$GITHUB_OUTPUT"; echo "dry=false" >> "$GITHUB_OUTPUT"
           else
-            echo "session=afternoon" >> "$GITHUB_OUTPUT"; echo "dry=false" >> "$GITHUB_OUTPUT"
+            case "${{ github.event.schedule }}" in
+              "30 5 * * *") job=reminder ;;
+              "0 6 * * *") job=morning ;;
+              "0 14 * * 4") job=weekly ;;
+              "30 6 1 * *") job=monthly ;;
+              *) job=afternoon ;;
+            esac
+            echo "session=$job" >> "$GITHUB_OUTPUT"; echo "dry=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Ask the site to send it
         run: |
@@ -60,3 +68,6 @@ jobs:
             -d "{\"session\":\"${{ steps.pick.outputs.session }}\",\"dry_run\":$DRY}" \
             "$URL/api/v1/internal/attendance-reports/run/" | tee result.json
           echo
+      - name: Fail if something did not go out (GitHub then emails you)
+        run: |
+          python3 -c 'import json,sys; n=json.load(open("result.json")).get("problems",0); print("problems:",n); sys.exit(1 if n else 0)'

@@ -15,6 +15,7 @@ from apps.personnel.services import NOT_SERVING
 
 from . import daily_report, fines
 from .models import AttendanceRecord
+from .report_lang import name_of, tr
 
 
 def _rank(p):
@@ -39,8 +40,11 @@ def filename(day, session, unit_code="PPG"):
 
 
 def build(session, day, unit=None):
-    """PDF bytes for `unit` (default: the whole Guard command) on `day`."""
+    """PDF bytes for `unit` (default: the whole Guard command) on `day`. session may also be "weekly" or "monthly"."""
     unit = unit or OrganizationalUnit.objects.get(code="PPG")
+    if session in ("weekly", "monthly"):
+        from . import period_reports
+        return period_reports.build(session, day, unit)
     amount = fines.fine_amount()
     fig = daily_report.figures(unit, day)
     excused_codes = fines.excused_reasons()
@@ -53,15 +57,15 @@ def build(session, day, unit=None):
         org_unit__path__startswith=unit.path, report_date=day, superseded_at__isnull=True).select_related("reason", "personnel__rank", "org_unit")}
     horins = list(OrganizationalUnit.objects.filter(path__startswith=unit.path, unit_type__code="HORIN", active=True).order_by("code"))
 
-    summary = [["Serving", str(fig["serving"])], ["Present", str(fig["present"])], ["Absent", str(fig["absent"])],
-               ["On leave", str(fig["on_leave"])], ["Attendance not recorded", str(fig["not_recorded"])]]
+    summary = [[tr("Serving"), str(fig["serving"])], [tr("Present"), str(fig["present"])], [tr("Absent"), str(fig["absent"])],
+               [tr("On leave"), str(fig["on_leave"])], [tr("Attendance not recorded"), str(fig["not_recorded"])]]
     if fig["suspended"] or fig["jailed"]:
-        summary.append(["Suspended / jailed", f"{fig['suspended']} / {fig['jailed']}"])
+        summary.append([tr("Suspended / jailed"), f"{fig['suspended']} / {fig['jailed']}"])
     if fines.enabled() and amount > 0:
         n = len(fined_ids)
-        summary.append(["Fined today" if final else "Unexcused absent (fined at close of day)",
+        summary.append([tr("Fined today") if final else tr("Unexcused absent (fined at close of day)"),
                         f"{n} x ${amount} = ${amount * n}" if final else str(n)])
-    sections = [{"heading": "Summary", "rows": summary}]
+    sections = [{"heading": tr("Summary"), "rows": summary}]
 
     # Per Horin and per unit under it
     rows = []
@@ -70,58 +74,60 @@ def build(session, day, unit=None):
         own = people.filter(org_unit=u).count()
         if not f["serving"]:
             continue
-        label = u.name_en or _unit_label(u.code)
-        rows.append([f"{label} ({_unit_label(u.code)})" + ("" if own else " - totals"), str(f["serving"]), str(f["present"]),
+        label = name_of(u) or _unit_label(u.code)
+        rows.append([f"{label} ({_unit_label(u.code)})" + ("" if own else tr(" - totals")), str(f["serving"]), str(f["present"]),
                      str(f["absent"]), str(f["on_leave"]), str(f["not_recorded"])])
-    sections.append({"heading": "By Horin and unit (each line includes every unit below it)",
-                     "columns": ["Unit", "Serving", "Present", "Absent", "Leave", "Not rec."], "rows": rows})
+    sections.append({"heading": tr("By Horin and unit (each line includes every unit below it)"),
+                     "columns": [tr("Unit"), tr("Serving"), tr("Present"), tr("Absent"), tr("Leave"), tr("Not rec.")], "rows": rows})
 
     # Absent soldiers, grouped by Horin, with the fine status
     absent_rows = []
     for rec in sorted((r for r in recs.values() if r.status == "absent" and r.personnel.status not in NOT_SERVING),
                       key=lambda r: ((_horin_of(r.org_unit, horins).code if _horin_of(r.org_unit, horins) else ""), r.personnel.service_number or "")):
         p = rec.personnel
-        reason = rec.reason.name_en if rec.reason_id else "No reason given"
+        reason = name_of(rec.reason) if rec.reason_id else tr("No reason given")
         if rec.reason_id and rec.reason.code in excused_codes:
-            state = "Excused"
+            state = tr("Excused")
         elif rec.pk in fined_ids:
-            state = f"FINED ${amount}"
+            state = tr("FINED ${a}", a=amount)
         elif fines.enabled() and amount > 0:
-            state = "Fine not started" if fines.fines_start() is None or fines.fines_start() > day else "Fine at close of day"
+            state = tr("Fine not started") if fines.fines_start() is None or fines.fines_start() > day else tr("Fine at close of day")
         else:
             state = "-"
         h = _horin_of(rec.org_unit, horins)
-        absent_rows.append([f"{_rank(p)} {p.full_name}", p.service_number or "-", (h.name_en if h else _unit_label(rec.org_unit.code)),
+        absent_rows.append([f"{_rank(p)} {p.full_name}", p.service_number or "-", (name_of(h) if h else _unit_label(rec.org_unit.code)),
                             _unit_label(rec.org_unit.code), f"{reason}. {state}"])
-    sections.append({"heading": f"Absent ({len(absent_rows)})", "note": "Name, number, Horin, unit, reason and fine status.",
-                     "columns": ["Rank and name", "Number", "Horin", "Unit", "Reason / fine"], "rows": absent_rows or [["None", "", "", "", ""]]})
+    sections.append({"heading": f"{tr('Absent')} ({len(absent_rows)})", "note": tr("Name, number, Horin, unit, reason and fine status."),
+                     "columns": [tr("Rank and name"), tr("Number"), tr("Horin"), tr("Unit"), tr("Reason / fine")],
+                     "rows": absent_rows or [[tr("None"), "", "", "", ""]]})
 
     leave_rows = [[f"{_rank(r.personnel)} {r.personnel.full_name}", r.personnel.service_number or "-", _unit_label(r.org_unit.code)]
                   for r in sorted((r for r in recs.values() if r.status == "on_leave"), key=lambda r: r.personnel.service_number or "")]
     if leave_rows:
-        sections.append({"heading": f"On leave, recorded ({len(leave_rows)})", "columns": ["Rank and name", "Number", "Unit"], "rows": leave_rows})
+        sections.append({"heading": f"{tr('On leave, recorded')} ({len(leave_rows)})", "columns": [tr("Rank and name"), tr("Number"), tr("Unit")], "rows": leave_rows})
 
     pending = [p for p in people if p.pk not in recs and p.status == Personnel.Status.ACTIVE]
     if pending:
-        sections.append({"heading": f"Attendance not recorded ({len(pending)})",
-                         "note": "Serving and active, with no attendance record for the day (some may be on approved leave that was not entered).",
-                         "columns": ["Rank and name", "Number", "Unit"],
+        sections.append({"heading": f"{tr('Attendance not recorded')} ({len(pending)})",
+                         "note": tr("Serving and active, with no attendance record for the day (some may be on approved leave that was not entered)."),
+                         "columns": [tr("Rank and name"), tr("Number"), tr("Unit")],
                          "rows": [[f"{_rank(p)} {p.full_name}", p.service_number or "-", _unit_label(p.org_unit.code)]
                                   for p in sorted(pending, key=lambda p: p.service_number or "")]})
     held = [p for p in people if p.status in (Personnel.Status.SUSPENDED, Personnel.Status.JAILED)]
     if held:
-        sections.append({"heading": f"Suspended or jailed ({len(held)})", "columns": ["Rank and name", "Number", "Status"],
+        sections.append({"heading": f"{tr('Suspended or jailed')} ({len(held)})", "columns": [tr("Rank and name"), tr("Number"), tr("Status")],
                          "rows": [[f"{_rank(p)} {p.full_name}", p.service_number or "-", p.status.title()] for p in held]})
     if fig["silent_units"]:
-        sections.append({"heading": "Units that recorded no attendance",
-                         "rows": [[_unit_label(c), "no record"] for c in fig["silent_units"]]})
+        sections.append({"heading": tr("Units that recorded no attendance"),
+                         "rows": [[_unit_label(c), tr("no record")] for c in fig["silent_units"]]})
 
     org = getattr(settings, "ORG_NAME", "Puntland Presidential Guard")
     return build_pdf(
-        f"Daily attendance report: {day:%A %d %B %Y} ({'final, afternoon' if final else 'morning, so far'})", sections, org=org,
-        subtitle=f"{unit.name_en}. Figures come only from saved attendance records and the personnel register. "
-                 f"Prepared {daily_report.local_now():%Y-%m-%d %H:%M} Garowe time.",
-        footer=f"{org} - confidential, for official use")
+        tr("Daily attendance report: {date} ({when})", date=f"{day:%A %d %B %Y}" if tr("morning") == "morning" else f"{day:%d/%m/%Y}",
+           when=tr("final, afternoon") if final else tr("morning, so far")), sections, org=org,
+        subtitle=tr("{unit}. Figures come only from saved attendance records and the personnel register. Prepared {when} Garowe time.",
+                    unit=name_of(unit), when=f"{daily_report.local_now():%Y-%m-%d %H:%M}"),
+        footer=tr("{org} - confidential, for official use", org=org))
 
 
 # ---- the private link the WhatsApp provider fetches the PDF from --------------------------------------------------------------
@@ -145,7 +151,7 @@ def read_token(token):
     from datetime import date
     try:
         data = signing.loads(token, salt=LINK_SALT, max_age=LINK_MAX_AGE)
-        if data["s"] not in daily_report.SESSIONS:
+        if data["s"] not in daily_report.SESSIONS + ("weekly", "monthly"):
             return None
         return data["s"], date.fromisoformat(data["d"]), str(data.get("u") or "PPG")
     except (signing.BadSignature, KeyError, ValueError, TypeError):
