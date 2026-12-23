@@ -94,7 +94,7 @@ def run(kind, day=None, dry_run=False):
     f = figures(unit, kind, day)
     title = (tr("Weekly attendance summary: {a} to {b}", a=f"{f['start']:%d %b}", b=f"{f['end']:%d %b}") if kind == "weekly"
              else tr("Monthly fines statement: {month}", month=f"{f['start']:%m/%Y}"))
-    caption = tr("{title}: {a} absences, total fines ${f}. Full report attached.", title=title, a=f["absences"],
+    caption = tr("{title}: {a} absences, total fines ${f}.", title=title, a=f["absences"],
                  f=daily_report._money(f["amount"] * f["fined"]))
     people = daily_report.recipients_for(unit)
     if not people or not whatsapp.provider():

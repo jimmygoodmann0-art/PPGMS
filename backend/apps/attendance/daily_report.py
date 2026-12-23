@@ -158,7 +158,7 @@ def _whatsapp_pdf(session, day, unit, people, fig, dry_run, results):
     from . import daily_pdf  # imported here: daily_pdf itself imports this module
 
     name = daily_pdf.filename(day, session, unit.code)
-    caption = tr("{unit} {session} attendance {date}: Present {p}, Absent {a}, Leave {l}, Not recorded {n}. Full report attached.",
+    caption = tr("{unit} {session} attendance {date}: Present {p}, Absent {a}, Leave {l}, Not recorded {n}.",
                  unit=_short_unit(unit.code), session=tr(session), date=f"{day:%a %d %b}", p=fig['present'], a=fig['absent'],
                  l=fig['on_leave'], n=fig['not_recorded'])
     for person, label in people:

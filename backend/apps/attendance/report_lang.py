@@ -13,8 +13,8 @@ SO = {
     "Fined today: none": "Ganaax maanta: ma jiro", "Unexcused absent: {c} (${a} fine each at close of day)": "Maqan cudurdaar la'aan: {c} (ganaax ${a} midkiiba dhammaadka maalinta)",
     "No attendance recorded: ": "Xaadirin lama qorin: ", "Absent: ": "Maqan: ", "*excused": "*cudurdaar leh", "(+{n} more)": "(+{n} kale)",
     "Absent: {n} (too many to list)": "Maqan: {n} (aad bay u badan yihiin)",
-    "{unit} {session} attendance {date}: Present {p}, Absent {a}, Leave {l}, Not recorded {n}. Full report attached.":
-        "{unit} xaadirinta {session} {date}: Joogay {p}, Maqan {a}, Fasax {l}, Aan la qorin {n}. Warbixinta oo dhan waa la soo lifaaqay.",
+    "{unit} {session} attendance {date}: Present {p}, Absent {a}, Leave {l}, Not recorded {n}.":
+        "{unit} xaadirinta {session} {date}: Joogay {p}, Maqan {a}, Fasax {l}, Aan la qorin {n}.",
     # PDF
     "Serving": "Shaqeynaya", "Present": "Joogay", "Absent": "Maqan", "On leave": "Fasax", "Leave": "Fasax",
     "Attendance not recorded": "Xaadirin aan la qorin", "Suspended / jailed": "La hakiyay / xiran", "Fined today": "Ganaax maanta",
@@ -43,7 +43,7 @@ SO = {
     "Fined absences": "Maqnaansho la ganaaxay", "Total fines": "Wadarta ganaaxa", "By Horin": "Horin kasta", "Horin": "Horin", "Fines": "Ganaax",
     "Repeat absentees (2 or more absences)": "Kuwa soo noqnoqda (2 maqnaansho ama ka badan)", "Unexcused": "Cudurdaar la'aan", "Amount": "Lacag",
     "Fines per soldier": "Ganaaxa askari kasta", "Check this list before payroll.": "Hubi liiskan ka hor mushaharka.",
-    "{title}: {a} absences, total fines ${f}. Full report attached.": "{title}: {a} maqnaansho, wadarta ganaaxa ${f}. Warbixinta oo dhan waa la soo lifaaqay.",
+    "{title}: {a} absences, total fines ${f}.": "{title}: {a} maqnaansho, wadarta ganaaxa ${f}.",
 }
 
 

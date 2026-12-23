@@ -21,7 +21,7 @@ These lines are a **draft written without a Somali speaker**. Please ask one to 
 | *excused | *cudurdaar leh | |
 | (+{n} more) | (+{n} kale) | |
 | Absent: {n} (too many to list) | Maqan: {n} (aad bay u badan yihiin) | |
-| {unit} {session} attendance {date}: Present {p}, Absent {a}, Leave {l}, Not recorded {n}. Full report attached. | {unit} xaadirinta {session} {date}: Joogay {p}, Maqan {a}, Fasax {l}, Aan la qorin {n}. Warbixinta oo dhan waa la soo lifaaqay. | |
+| {unit} {session} attendance {date}: Present {p}, Absent {a}, Leave {l}, Not recorded {n}. | {unit} xaadirinta {session} {date}: Joogay {p}, Maqan {a}, Fasax {l}, Aan la qorin {n}. | |
 | Serving | Shaqeynaya | |
 | Present | Joogay | |
 | Absent | Maqan | |
@@ -75,4 +75,4 @@ These lines are a **draft written without a Somali speaker**. Please ask one to 
 | Amount | Lacag | |
 | Fines per soldier | Ganaaxa askari kasta | |
 | Check this list before payroll. | Hubi liiskan ka hor mushaharka. | |
-| {title}: {a} absences, total fines ${f}. Full report attached. | {title}: {a} maqnaansho, wadarta ganaaxa ${f}. Warbixinta oo dhan waa la soo lifaaqay. | |
+| {title}: {a} absences, total fines ${f}. | {title}: {a} maqnaansho, wadarta ganaaxa ${f}. | |
