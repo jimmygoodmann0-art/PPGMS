@@ -25,7 +25,7 @@ jobs:
       DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}      # Render "External Database URL"
       AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}    # age PUBLIC key (starts with age1...)
       NEON_URL: ${{ secrets.BACKUP_NEON_URL }}              # optional: Neon connection string for a live second copy
-      HEARTBEAT_URL: ${{ secrets.BACKUP_HEARTBEAT_URL }}    # optional: the site address, e.g. https://policehq.onrender.com
+      HEARTBEAT_URL: ${{ secrets.BACKUP_HEARTBEAT_URL }}    # optional: the site address, e.g. https://ppgms.onrender.com
       HEARTBEAT_TOKEN: ${{ secrets.BACKUP_HEARTBEAT_TOKEN }} # optional: same value as BACKUP_HEARTBEAT_TOKEN on Render
       PG_VERSION: "16"                                      # match the Render database's PostgreSQL version
     steps:
@@ -35,7 +35,11 @@ jobs:
           case "$AGE_RECIPIENT" in age1*) ;; *) echo "::error::Secret BACKUP_AGE_RECIPIENT must be an age public key (age1...)"; exit 1;; esac
 
       - name: Install age
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/FiloSottile/age/releases/download/v1.3.1/age-v1.3.1-linux-amd64.tar.gz | tar -xz -C "$RUNNER_TEMP"
+          sudo install "$RUNNER_TEMP/age/age" /usr/local/bin/age
+          age --version
 
       - name: Dump and encrypt
         run: |
@@ -47,10 +51,10 @@ jobs:
             sh -c 'pg_dump --format=custom --no-owner --no-privileges "$DATABASE_URL"' > out/dump.raw
           # a dump that is suspiciously small means the connection or credentials failed quietly
           [ "$(stat -c %s out/dump.raw)" -gt 20000 ] || { echo "::error::Dump is too small to be real"; exit 1; }
-          age -r "$AGE_RECIPIENT" -o "out/policehq-${stamp}.dump.age" out/dump.raw
-          (cd out && sha256sum "policehq-${stamp}.dump.age" > "policehq-${stamp}.dump.age.sha256")
+          age -r "$AGE_RECIPIENT" -o "out/ppgms-${stamp}.dump.age" out/dump.raw
+          (cd out && sha256sum "ppgms-${stamp}.dump.age" > "ppgms-${stamp}.dump.age.sha256")
           echo "DUMP_RAW=out/dump.raw" >> "$GITHUB_ENV"
-          echo "Backup size: $(stat -c %s out/policehq-${stamp}.dump.age) bytes"
+          echo "Backup size: $(stat -c %s out/ppgms-${stamp}.dump.age) bytes"
 
       - name: Prove the dump restores into a scratch database
         run: |
@@ -95,7 +99,7 @@ jobs:
       - name: Keep the encrypted backup for 30 days
         uses: actions/upload-artifact@v4
         with:
-          name: policehq-backup-${{ github.run_id }}
+          name: ppgms-backup-${{ github.run_id }}
           path: out/
           retention-days: 30
           if-no-files-found: error
