@@ -4,7 +4,7 @@ Each notice goes by WhatsApp (and SMS when an SMS provider is set), is logged in
 at most once per person, unit and day."""
 import os
 
-from apps.leave.models import LeaveRequest
+from apps.leave.models import LeaveRequest, RosterShift
 from apps.personnel.models import Personnel
 from apps.personnel.services import NOT_SERVING
 
@@ -90,6 +90,43 @@ def leave_alerts(day, dry_run=False):
     for unit, reqs in groups.values():
         names = ", ".join(daily_report._short_name(r.personnel.full_name) for r in reqs[:3]) + (" ..." if len(reqs) > 3 else "")
         out += notify("leave", day, unit, tr("{n} leave request(s) waiting for a decision: {names}.", n=len(reqs), names=names), dry_run)
+    return out
+
+
+def _shift_hours():
+    """Optional PPGMS_SHIFT_HOURS, for example "day=06:00-18:00;night=18:00-06:00". No hours are assumed when it is not set."""
+    pairs = (part.partition("=") for part in os.environ.get("PPGMS_SHIFT_HOURS", "").split(";"))
+    return {k.strip().lower(): v.strip() for k, _, v in pairs if k.strip() and v.strip()}
+
+
+def duty_roster(day, dry_run=False):
+    """The evening before: each person on the duty roster for `day` (not marked off) gets their own shift and post. Real sends
+    happen only when PPGMS_ROSTER_MESSAGES=1; a dry run always shows what would go."""
+    units = daily_report.report_units()
+    command = next((u for u in units if u.code == "PPG"), None)
+    if command is None:
+        return []
+    if not dry_run and os.environ.get("PPGMS_ROSTER_MESSAGES") != "1":
+        return [{"unit": "PPG", "status": "off", "detail": "Set PPGMS_ROSTER_MESSAGES=1 to send duty messages."}]
+    hours = _shift_hours()
+    shifts = (RosterShift.objects.filter(duty_date=day, org_unit__path__startswith=command.path)
+              .exclude(shift=RosterShift.Shift.OFF).exclude(personnel__status__in=NOT_SERVING)
+              .select_related("personnel", "org_unit").order_by("org_unit__code", "personnel__service_number"))
+    out = []
+    for s in shifts:
+        text = tr("Duty tomorrow {date}: {shift}.", date=f"{day:%d/%m}", shift=tr(s.shift + " shift"))
+        if hours.get(s.shift):
+            text += " " + tr("Time: {time}.", time=hours[s.shift])
+        if s.post:
+            text += " " + tr("Post: {post}.", post=s.post)
+        if dry_run:
+            out.append({"unit": s.org_unit.code, "recipient": s.personnel.full_name, "status": "dry_run", "body": text})
+            continue
+        if whatsapp.provider():
+            out.append(deliver("roster", day, s.org_unit, s.personnel, "whatsapp", text, lambda p: whatsapp.send_text(p, text),
+                               None if whatsapp.configured() else "WhatsApp provider not configured"))
+        if sms.configured():
+            out.append(deliver("roster", day, s.org_unit, s.personnel, "sms", text, lambda p: sms.send_sms(p, sms.gsm_safe(text)), None))
     return out
 
 

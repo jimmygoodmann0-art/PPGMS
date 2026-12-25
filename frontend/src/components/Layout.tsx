@@ -34,7 +34,7 @@ const SUB_HUBS: { id: string; label: Key; tabs: string[] }[] = [
 const NAV_SECTIONS: { key: string; title?: Key; to: string[] }[] = [
   { key: "top", to: ["/", "/notifications"] },
   { key: "units", title: "nav.group.units", to: ["/units"] },
-  { key: "people", title: "nav.group.people", to: ["/my-record", "/personnel", "/attendance", "/training", "/ranks", "/horin"] },
+  { key: "people", title: "nav.group.people", to: ["/my-record", "/personnel", "/roll-call", "/attendance", "/training", "/ranks", "/horin"] },
   { key: "pay", title: "nav.group.pay", to: ["/payroll", "/survivors"] },
   { key: "reporting", title: "nav.group.reporting", to: ["/reports", "/tasks"] },
   { key: "logistics", title: "nav.group.logistics", to: ["/logistics"] },
@@ -103,6 +103,7 @@ export function Layout() {
     hubItem("personnel"),
     hubItem("attendance"),
     { to: "/training", icon: "cap", label: "nav.training", show: ["training.view", "training.configure", "training.report"].some(can) },
+    { to: "/roll-call", icon: "calendar", label: "nav.rollCall", show: can("attendance.record") },
     { to: "/ranks", icon: "award", label: "nav.ranks", show: can("ranks.view") },
     { to: "/horin", icon: "users", label: "nav.horin", show: can("personnel.view") },
     { to: "/payroll", icon: "list", label: "nav.payroll", show: can("payroll.view") },

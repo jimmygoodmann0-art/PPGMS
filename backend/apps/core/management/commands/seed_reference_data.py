@@ -164,6 +164,9 @@ ABSENCE_REASONS = [("illness", "Illness", "Jiro"), ("official_duty", "Official d
 BASIC = ["dashboard.view", "org.view", "ranks.view"]
 # code: (name_en, name_so, privileged, requires_branch, allowed_levels, permissions)
 ROLES = {
+    # Horin leader of the Presidential Guard: the roll call and duty roster of the assigned Horin and its sub-units, nothing else.
+    "horin_leader": ("Horin leader", "Taliyaha Horinka", False, False, ["unit"],
+                     ["dashboard.view", "org.view", "attendance.view", "attendance.record", "roster.view", "roster.manage"]),
     "hq_admin": ("Headquarters administrator", "Maamulaha Xarunta Guud", True, False, ["headquarters"],
                  [c for c in PERMISSIONS if c not in HQ_ADMIN_RESERVED]),
     "hq_reporting": ("Headquarters reporting user", "Isticmaalaha warbixinta Xarunta", True, False,

@@ -59,3 +59,9 @@ Settings (Render):
 - `PPGMS_REPORT_LANG` = `so` for Somali reports and messages (`en` default). The Somali is a draft: see `SOMALI_REPORT_WORDING.md`. WhatsApp template texts stay as approved by Meta; only the filled-in part is Somali.
 
 The alert covers sends that the provider refused or that had no number. It cannot detect a message WhatsApp accepted but never delivered. Run any job by hand: Actions, "Attendance SMS reports", session = `reminder`, `weekly` or `monthly`, dry_run `true`.
+
+## Horin leader accounts, roll call and duty messages
+**Accounts:** in Users, create one account per leader with role **Horin leader**, assigned to that leader's Horin. They can take the roll call and manage the duty roster for that Horin and its sub-units only.
+**Roll call** (menu: Roll call): everyone starts as Present; change the exceptions and save. Already recorded people are read-only there; correct them on the Attendance page. Reasons that need a document are recorded on the Attendance page.
+**Duty messages:** at 18:00 Garowe each person on tomorrow's duty roster (not "off") gets their shift and post. Off until `PPGMS_ROSTER_MESSAGES=1`. Optional `PPGMS_SHIFT_HOURS`, e.g. `day=06:00-18:00;night=18:00-06:00`. Uses the notice template. Test first: run the workflow with session `roster`, dry_run `true`.
+With Meta's test number only the added recipients (up to 5) can receive; others are refused and reported as problems. Keep roster messages off until you use your own number.

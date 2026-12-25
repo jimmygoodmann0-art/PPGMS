@@ -1,6 +1,6 @@
 import hmac
 import os
-from datetime import date
+from datetime import date, timedelta
 
 from django.http import Http404, HttpResponse
 from rest_framework.permissions import AllowAny
@@ -52,7 +52,7 @@ class AttendanceReportRunView(APIView):
         _check_token(request)
         data = request.data if hasattr(request.data, "get") else {}
         session = str(data.get("session", "")).lower()
-        jobs = daily_report.SESSIONS + ("reminder",) + period_reports.KINDS
+        jobs = daily_report.SESSIONS + ("reminder", "roster") + period_reports.KINDS
         if session not in jobs:
             return Response({"code": "session_invalid", "detail": "session must be one of: " + ", ".join(jobs) + "."}, status=400)
         day = None
@@ -65,7 +65,9 @@ class AttendanceReportRunView(APIView):
                 return Response({"code": "future_date", "detail": "date cannot be in the future."}, status=400)
         dry = bool(data.get("dry_run"))
         today = daily_report.local_now().date()
-        if session == "reminder":
+        if session == "roster":
+            results = notices.duty_roster(day or today + timedelta(days=1), dry_run=dry)
+        elif session == "reminder":
             results = notices.reminder(day or today, dry_run=dry)
         elif session in period_reports.KINDS:
             results = period_reports.run(session, day=day, dry_run=dry)

@@ -37,6 +37,9 @@ SO = {
         "Xusuusin xaadirin: maanta waxba looma qorin {unit}. Fadlan hadda qor.",
     "{n} leave request(s) waiting for a decision: {names}.": "{n} codsi fasax oo sugaya go'aan: {names}.",
     "{n} report message(s) did not arrive today: {list}. Check the delivery log.": "{n} fariin warbixineed maanta ma gaarin: {list}. Hubi diiwaanka diritaanka.",
+    # duty roster
+    "Duty tomorrow {date}: {shift}.": "Waardiyaha berri {date}: {shift}.", "day shift": "wareegga maalinta", "night shift": "wareegga habeenka",
+    "standby shift": "heegan", "Time: {time}.": "Wakhtiga: {time}.", "Post: {post}.": "Goobta: {post}.",
     # weekly / monthly
     "Weekly attendance summary: {a} to {b}": "Kooban toddobaadka xaadirinta: {a} ilaa {b}", "Monthly fines statement: {month}": "Xisaabta ganaaxa bisha: {month}",
     "Absences": "Maqnaanshaha", "Excused absences": "Maqnaansho cudurdaar leh", "Unexcused absences": "Maqnaansho cudurdaar la'aan",

@@ -14,12 +14,13 @@ on:
     - cron: "30 5 * * *"   # reminder to Horin leaders who recorded nothing, 08:30 Garowe
     - cron: "0 6 * * *"    # morning report and leave-request digest, 09:00 Garowe
     - cron: "0 13 * * *"   # afternoon report, 16:00 Garowe
+    - cron: "0 15 * * *"   # tomorrow's duty to each person on the roster, 18:00 Garowe
     - cron: "0 14 * * 4"   # weekly summary, Thursday 17:00 Garowe
     - cron: "30 6 1 * *"   # monthly fines statement for last month, the 1st at 09:30 Garowe
   workflow_dispatch:
     inputs:
       session:
-        description: "morning, afternoon, reminder, weekly or monthly"
+        description: "morning, afternoon, reminder, roster, weekly or monthly"
         required: true
         default: "morning"
       dry_run:
@@ -53,6 +54,7 @@ jobs:
               "30 5 * * *") job=reminder ;;
               "0 6 * * *") job=morning ;;
               "0 14 * * 4") job=weekly ;;
+              "0 15 * * *") job=roster ;;
               "30 6 1 * *") job=monthly ;;
               *) job=afternoon ;;
             esac

@@ -96,7 +96,7 @@ class AttendanceViewSet(viewsets.ViewSet):
     permission_map = {
         "list": ("attendance.view", "any"), "reasons": ("attendance.view", "any"), "roll": ("attendance.view", "any"), "records": ("attendance.view", "any"),
         "summary": ("attendance.view", "any"), "situation_preview": ("attendance.view", "any"),
-        "record": ("attendance.record", "any"), "amend": ("attendance.record", "any"),
+        "record": ("attendance.record", "any"), "amend": ("attendance.record", "any"), "my_horin": ("attendance.record", "any"),
         "situation_report": ("reports.submit", "any"),
     }
     queryset = AttendanceRecord.objects.none()
@@ -110,6 +110,14 @@ class AttendanceViewSet(viewsets.ViewSet):
         rows = AbsenceReason.objects.filter(active=True)
         return Response({"results": [{"code": r.code, "name_en": r.name_en, "name_so": r.name_so,
                                       "requires_document": r.requires_document} for r in rows]})
+
+    @action(detail=False, methods=["get"], url_path="my-horin")
+    def my_horin(self, request):
+        """The Presidential Guard Horin the caller may take the roll call for (a Horin leader gets exactly their own)."""
+        horins = OrganizationalUnit.objects.filter(unit_type__code="HORIN", active=True, parent__code__startswith="PPG").order_by("code")
+        return Response({"date": timezone.localdate().isoformat(), "results": [
+            {"id": str(u.pk), "code": u.code, "name_en": u.name_en, "name_so": u.name_so}
+            for u in horins if scope.can(request.user, "attendance.record", unit=u)]})
 
     @action(detail=False, methods=["get"])
     def roll(self, request):

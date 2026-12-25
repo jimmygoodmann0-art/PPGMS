@@ -50,6 +50,7 @@ import { Organization } from "./pages/Organization";
 import { Structure } from "./pages/Structure";
 import { Institutions } from "./pages/Institutions";
 import { Ranks } from "./pages/Ranks";
+import { RollCall } from "./pages/RollCall";
 import { HorinRoster } from "./pages/HorinRoster";
 import { Analytics } from "./pages/Analytics";
 import { Integrations } from "./pages/Integrations";
@@ -144,6 +145,7 @@ export default function App() {
         <Route path="training" element={<TrainingHome />} />
         <Route path="training/records/:id" element={<TrainingRecordDetail />} />
         <Route path="ranks" element={<Ranks />} />
+        <Route path="roll-call" element={<RollCall />} />
         <Route path="horin" element={<HorinRoster />} />
         <Route path="users" element={<Users />} />
         <Route path="users/import" element={<UsersBulk />} />
