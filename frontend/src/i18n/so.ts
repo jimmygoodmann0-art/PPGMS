@@ -66,6 +66,8 @@ export const so: Record<keyof typeof en, string> = {
   "roll.save": "Keydi: {p} joogay, {a} maqan, {l} fasax",
   "roll.saved": "{n} waa la keydiyay.",
   "roll.done": "Xaadirinta maanta way dhammaatay. Sixitaanka waxaa laga sameeyaa bogga Xaadirinta.",
+  "roll.queued": "Waxaa lagu keydiyay telefoonkan, weli lama dirin ({n}). App-ka fur; wuu diri marka signaalku soo noqdo.",
+  "roll.queueRefused": "Xaadirinta {date} lama aqbalin (waxaa laga yaabaa in horay loo qoray). Hubi bogga Xaadirinta.",
   "roll.failed": "Lama keydin. Mar kale isku day.",
   "nav.ranks": "Darajooyin",
   "nav.horin": "Horimaha",

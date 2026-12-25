@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
 import { useFetch } from "../api/useFetch";
 import { Chip, ErrorNotice, Field, Loading, Notice, PageHeader } from "../components/ui";
+import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../i18n";
 
 interface Named { code: string; name_en: string; name_so: string }
@@ -12,10 +13,23 @@ interface Person {
 }
 type Mark = "present" | "absent" | "on_leave";
 
+/* Roll calls saved while there is no signal wait on this phone, per signed-in user, and are sent when the signal returns.
+ * Only ids, status and reason codes are stored: no names. */
+interface Queued { org_unit: string; date: string; entries: { personnel: string; status: Mark; reason?: string }[] }
+const readQueue = (key: string): Queued[] => { try { return JSON.parse(localStorage.getItem(key) ?? "[]") as Queued[]; } catch { return []; } };
+const writeQueue = (key: string, q: Queued[]) => {
+  try { if (q.length) localStorage.setItem(key, JSON.stringify(q)); else localStorage.removeItem(key); return true; } catch { return false; }
+};
+/** No connection, or the server is unavailable or waking up: worth keeping and trying again. */
+const retryable = (e: unknown) => !(e instanceof ApiError) || e.status === 0 || e.status >= 500;
+
 /** One-tap roll call for a Horin leader. Everyone starts as Present (approved leave starts as On leave); change only the exceptions
  * and save once. Saved through the normal attendance record endpoint, so the same checks and audit apply. */
 export function RollCall() {
   const { t, lang } = useI18n();
+  const { me } = useAuth();
+  const queueKey = `ppgms.rollqueue.${me?.id ?? ""}`;
+  const [queued, setQueued] = useState<Queued[]>(() => readQueue(queueKey));
   const mine = useFetch<{ date: string; results: Horin[] }>("/attendance/my-horin/");
   const [unit, setUnit] = useState("");
   const [people, setPeople] = useState<Person[] | null>(null);
@@ -36,6 +50,31 @@ export function RollCall() {
   }
   useEffect(() => { if (chosen && day) void load(chosen); }, [chosen, day]);
 
+  async function flush() {
+    let sent = 0;
+    for (const item of readQueue(queueKey)) {
+      try {
+        await api("/attendance/record/", { method: "POST", body: item });
+        sent += item.entries.length;
+      } catch (e) {
+        // still offline, or signed out: keep it for later
+        if (retryable(e) || (e instanceof ApiError && (e.status === 401 || e.status === 403))) break;
+        setMsg({ kind: "error", text: t("roll.queueRefused", { date: item.date }) });  // e.g. someone else recorded that day
+      }
+      writeQueue(queueKey, readQueue(queueKey).filter((q) => !(q.org_unit === item.org_unit && q.date === item.date)));
+    }
+    setQueued(readQueue(queueKey));
+    if (sent) { setMsg({ kind: "info", text: t("roll.saved", { n: sent }) }); if (chosen) void load(chosen); }
+  }
+  useEffect(() => {
+    void flush();
+    const again = () => { void flush(); };
+    window.addEventListener("online", again);
+    const timer = window.setInterval(() => { if (readQueue(queueKey).length) again(); }, 30000);
+    return () => { window.removeEventListener("online", again); window.clearInterval(timer); };
+  }, [queueKey, chosen]);
+  const waiting = queued.some((q) => q.org_unit === chosen && q.date === day);
+
   const open = (people ?? []).filter((p) => !p.attendance);
   const markOf = (p: Person) => marks[p.id] ?? { status: (p.leave ? "on_leave" : "present") as Mark, reason: "" };
   const count = (s: Mark) => open.filter((p) => markOf(p).status === s).length;
@@ -52,7 +91,9 @@ export function RollCall() {
       setMsg({ kind: "info", text: t("roll.saved", { n: entries.length }) });
       await load(chosen);
     } catch (e) {
-      setMsg({ kind: "error", text: e instanceof ApiError ? e.message : t("roll.failed") });
+      const next = [...readQueue(queueKey).filter((q) => !(q.org_unit === chosen && q.date === day)), { org_unit: chosen, date: day, entries }];
+      if (retryable(e) && writeQueue(queueKey, next)) setQueued(next);
+      else setMsg({ kind: "error", text: e instanceof ApiError ? e.message : t("roll.failed") });
     } finally { setBusy(false); }
   }
 
@@ -61,6 +102,7 @@ export function RollCall() {
       <PageHeader title={t("roll.title")} subtitle={day} />
       <ErrorNotice error={mine.error ?? reasons.error} />
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
+      {queued.length > 0 && <Notice kind="warn">{t("roll.queued", { n: queued.reduce((n, q) => n + q.entries.length, 0) })}</Notice>}
       {mine.data && mine.data.results.length === 0 && <Notice kind="warn">{t("roll.noHorin")}</Notice>}
       {mine.data && mine.data.results.length > 1 && (
         <Field label={t("roll.horin")}>
@@ -100,7 +142,7 @@ export function RollCall() {
         })}
       </ul>
       {people && people.length > 0 && open.length === 0 && <Notice kind="info">{t("roll.done")}</Notice>}
-      {open.length > 0 && (
+      {open.length > 0 && !waiting && (
         <button type="button" onClick={save} disabled={busy || missingReason} style={{ width: "100%", minHeight: 52, position: "sticky", bottom: 8 }}>
           {t("roll.save", { p: count("present"), a: count("absent"), l: count("on_leave") })}
         </button>

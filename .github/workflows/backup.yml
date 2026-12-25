@@ -112,3 +112,22 @@ jobs:
           else
             echo "No heartbeat secrets set: the System health page will not know the backup ran."
           fi
+
+      - name: Tell me on WhatsApp that the backup failed
+        if: failure()
+        env:
+          WA_TOKEN: ${{ secrets.PPGMS_WHATSAPP_TOKEN }}
+          WA_PHONE_ID: ${{ secrets.PPGMS_WHATSAPP_PHONE_ID }}
+          WA_TO: ${{ secrets.PPGMS_ALERT_PHONE }}
+        run: |
+          # Goes straight to WhatsApp (not through the site), so it still works when the site or database is down.
+          if [ -z "$WA_TOKEN" ] || [ -z "$WA_PHONE_ID" ] || [ -z "$WA_TO" ]; then
+            echo "::warning::WhatsApp backup alert is not set up (three secrets are needed)"; exit 0
+          fi
+          to="${WA_TO//[^0-9]/}"
+          body=$(jq -n --arg to "$to" --arg text "The nightly database backup FAILED on $(date -u +%d/%m/%Y)." \
+            '{messaging_product:"whatsapp", to:$to, type:"template", template:{name:"ppgms_notice", language:{code:"en"},
+              components:[{type:"body", parameters:[{type:"text", text:$text}]}]}}')
+          curl -fsS --retry 3 -X POST "https://graph.facebook.com/v20.0/${WA_PHONE_ID}/messages" \
+            -H "Authorization: Bearer ${WA_TOKEN}" -H "Content-Type: application/json" -d "$body" > /dev/null \
+            && echo "Alert sent." || echo "::warning::The alert could not be sent; check the token and that the ppgms_notice template is Active."

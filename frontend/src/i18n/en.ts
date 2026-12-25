@@ -62,6 +62,8 @@ export const en = {
   "roll.save": "Save: {p} present, {a} absent, {l} leave",
   "roll.saved": "Saved {n}.",
   "roll.done": "Today's roll call is complete. Corrections are made on the Attendance page.",
+  "roll.queued": "Saved on this phone, not yet sent ({n}). Keep the app open; it sends when the signal returns.",
+  "roll.queueRefused": "The roll call of {date} could not be accepted (it may already be recorded). Check the Attendance page.",
   "roll.failed": "Could not save. Try again.",
   "nav.ranks": "Ranks",
   "nav.horin": "Horin roster",
