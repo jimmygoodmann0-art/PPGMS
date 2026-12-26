@@ -164,6 +164,17 @@ def build_pdf(title: str, sections: Sequence[dict], *, org: str = "", subtitle: 
                 x += widths[i]
             state["y"] -= h + 2
         state["y"] -= 4
+        if sec.get("qr"):
+            import segno
+            matrix = segno.make(sec["qr"], error="m").matrix
+            cell = 90.0 / len(matrix)
+            need(100)
+            top = state["y"]
+            for r, line in enumerate(matrix):
+                for c, dark in enumerate(line):
+                    if dark:
+                        state["page"].fill(MARGIN + c * cell, top - (r + 1) * cell, cell, cell, (0, 0, 0))
+            state["y"] -= 104
 
     total = len(pages)
     for n, p in enumerate(pages, 1):

@@ -40,6 +40,14 @@ SO = {
     # duty roster
     "Duty tomorrow {date}: {shift}.": "Waardiyaha berri {date}: {shift}.", "day shift": "wareegga maalinta", "night shift": "wareegga habeenka",
     "standby shift": "heegan", "Time: {time}.": "Wakhtiga: {time}.", "Post: {post}.": "Goobta: {post}.",
+    # WhatsApp roll call
+    "To take the roll call send ALL if everyone is present, or ABSENT followed by the numbers. SICK and DUTY work the same way.":
+        "Si aad xaadirinta u qaadato dir DHAMMAAN haddii qof walba joogo, ama MAQAN oo ay ku xigaan lambarrada. JIRO iyo HAWL sidaas oo kale.",
+    "Your account is not set up for exactly one Horin.": "Akoonkaaga hal Horin laguma xirin.", "Cancelled. Nothing was saved.": "Waa la joojiyay. Waxba lama keydin.",
+    "Today's roll call is already complete.": "Xaadirinta maanta way dhammaatay.", "Not found or already recorded: {list}. Nothing was saved.": "Lama helin ama horay loo qoray: {list}. Waxba lama keydin.",
+    "Present {p}, Absent {a}, Leave {l}. Absent: {names}. Reply YES to save or NO to cancel.": "Joogay {p}, Maqan {a}, Fasax {l}. Maqan: {names}. Ku jawaab HAA si loo keydiyo ama MAYA si loo joojiyo.",
+    "There is nothing waiting to be saved. Send the roll call again.": "Waxba ma sugayaan keydin. Mar kale dir xaadirinta.",
+    "Could not be saved ({code}). Use the app.": "Lama keydin karin ({code}). Isticmaal app-ka.", "Someone else recorded this day first.": "Qof kale ayaa horay u qoray maanta.", "Saved {n}.": "{n} waa la keydiyay.",
     # weekly / monthly
     "Weekly attendance summary: {a} to {b}": "Kooban toddobaadka xaadirinta: {a} ilaa {b}", "Monthly fines statement: {month}": "Xisaabta ganaaxa bisha: {month}",
     "Absences": "Maqnaanshaha", "Excused absences": "Maqnaansho cudurdaar leh", "Unexcused absences": "Maqnaansho cudurdaar la'aan",

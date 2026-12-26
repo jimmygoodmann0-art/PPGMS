@@ -4,9 +4,9 @@ from datetime import date, timedelta
 
 from django.conf import settings
 
-from apps.core.pdf import build_pdf
+from apps.personnel.models import Personnel
 
-from . import daily_pdf, daily_report, fines, notices, sms, whatsapp
+from . import daily_pdf, daily_report, fines, notices, sms, trust, whatsapp
 from .models import AttendanceRecord
 from .report_lang import name_of, tr
 
@@ -77,10 +77,16 @@ def build(kind, day, unit):
     if kind == "monthly":
         section["note"] = tr("Check this list before payroll.")
     sections.append(section)
+    if kind == "monthly":
+        people = Personnel.objects.filter(org_unit__path__startswith=unit.path)
+        sections.append({"heading": "Presence checks before payroll", "note": "Flags for a person to review. Pay is not changed automatically.",
+                         "columns": ["Rank and name", "Number", "Flags"],
+                         "rows": [[_who(p), p.service_number or "-", ", ".join(c.replace("_", " ") for c in codes)]
+                                  for p, codes in trust.flags(people)] or [["None", "", ""]]})
     title = (tr("Weekly attendance summary: {a} to {b}", a=f"{f['start']:%d %b}", b=f"{f['end']:%d %b %Y}") if kind == "weekly"
              else tr("Monthly fines statement: {month}", month=f"{f['start']:%m/%Y}"))
     org = getattr(settings, "ORG_NAME", "Puntland Presidential Guard")
-    return build_pdf(title, sections, org=org, footer=tr("{org} - confidential, for official use", org=org),
+    return trust.sealed_pdf(title, sections, unit_name=unit.name_en, base=daily_pdf.public_base(), org=org, footer=tr("{org} - confidential, for official use", org=org),
                      subtitle=tr("{unit}. Figures come only from saved attendance records and the personnel register. Prepared {when} Garowe time.",
                                  unit=name_of(unit), when=f"{daily_report.local_now():%Y-%m-%d %H:%M}"))
 

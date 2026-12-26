@@ -13,7 +13,7 @@ from apps.organization.models import OrganizationalUnit
 from apps.personnel.models import Personnel
 from apps.personnel.services import NOT_SERVING
 
-from . import daily_report, fines
+from . import daily_report, fines, trust
 from .models import AttendanceRecord
 from .report_lang import name_of, tr
 
@@ -122,9 +122,10 @@ def build(session, day, unit=None):
                          "rows": [[_unit_label(c), tr("no record")] for c in fig["silent_units"]]})
 
     org = getattr(settings, "ORG_NAME", "Puntland Presidential Guard")
-    return build_pdf(
+    return trust.sealed_pdf(
         tr("Daily attendance report: {date} ({when})", date=f"{day:%A %d %B %Y}" if tr("morning") == "morning" else f"{day:%d/%m/%Y}",
            when=tr("final, afternoon") if final else tr("morning, so far")), sections, org=org,
+        unit_name=unit.name_en, base=public_base(),
         subtitle=tr("{unit}. Figures come only from saved attendance records and the personnel register. Prepared {when} Garowe time.",
                     unit=name_of(unit), when=f"{daily_report.local_now():%Y-%m-%d %H:%M}"),
         footer=tr("{org} - confidential, for official use", org=org))

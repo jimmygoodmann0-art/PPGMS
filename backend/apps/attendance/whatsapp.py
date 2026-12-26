@@ -53,14 +53,14 @@ def period_template():
             else env("PPGMS_WHATSAPP_PERIOD_CONTENT_SID") or env("PPGMS_WHATSAPP_CONTENT_SID"))
 
 
-def send_text(phone, text):
+def send_text(phone, text, plain=False):
     """A short notice. With PPGMS_WHATSAPP_NOTICE_TEMPLATE (meta) or PPGMS_WHATSAPP_NOTICE_CONTENT_SID (twilio) it arrives any time;
     without, only inside the 24 hour window."""
     env, p = os.environ.get, provider()
     if not configured():
         raise SmsError("no_whatsapp_provider")
     if p == "meta":
-        name = env("PPGMS_WHATSAPP_NOTICE_TEMPLATE")
+        name = None if plain else env("PPGMS_WHATSAPP_NOTICE_TEMPLATE")  # plain: a reply inside the 24 hour window
         body = {"messaging_product": "whatsapp", "to": phone.lstrip("+")}
         if name:
             body.update({"type": "template", "template": {"name": name, "language": {"code": env("PPGMS_WHATSAPP_TEMPLATE_LANG") or "en"},
@@ -72,7 +72,7 @@ def send_text(phone, text):
     else:
         sid = env("TWILIO_ACCOUNT_SID")
         form = {"To": f"whatsapp:{phone}", "From": f"whatsapp:{env('PPGMS_WHATSAPP_FROM')}"}
-        if env("PPGMS_WHATSAPP_NOTICE_CONTENT_SID"):
+        if env("PPGMS_WHATSAPP_NOTICE_CONTENT_SID") and not plain:
             form.update({"ContentSid": env("PPGMS_WHATSAPP_NOTICE_CONTENT_SID"), "ContentVariables": json.dumps({"1": _variable(text)})})
         else:
             form["Body"] = text[:1500]

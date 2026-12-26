@@ -94,3 +94,39 @@ class ReportDelivery(models.Model):
             models.UniqueConstraint(fields=["report_date", "session", "org_unit", "recipient", "channel"], condition=models.Q(status="sent"),
                                     name="att_report_sent_once"),
         ]
+
+
+class PresenceCheck(models.Model):
+    """A leader saw this person face to face and scanned their ID card."""
+    personnel = models.ForeignKey("personnel.Personnel", on_delete=models.PROTECT, related_name="+")
+    checked_by_username = models.CharField(max_length=150)
+    checked_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "attendance_presence_checks"
+        indexes = [models.Index(fields=["personnel", "checked_at"], name="att_presence_idx")]
+
+
+class ReportSeal(models.Model):
+    """Fingerprint of one issued PDF report, so anyone holding it can check that it is genuine. Holds counts only, no names."""
+    code = models.CharField(max_length=32, unique=True)
+    title = models.CharField(max_length=200)
+    unit_name = models.CharField(max_length=200)
+    figures = models.JSONField(default=list)
+    sha256 = models.CharField(max_length=64, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "attendance_report_seals"
+
+
+class PendingRollCall(models.Model):
+    """A roll call sent by WhatsApp that waits for the sender to answer YES."""
+    phone = models.CharField(max_length=20, unique=True)
+    unit = models.ForeignKey("organization.OrganizationalUnit", on_delete=models.CASCADE, related_name="+")
+    day = models.DateField()
+    entries = models.JSONField()
+    created_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "attendance_pending_rollcalls"
