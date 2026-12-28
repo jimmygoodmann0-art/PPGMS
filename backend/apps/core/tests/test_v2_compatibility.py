@@ -167,11 +167,15 @@ class RouteCompatibilityTests(BaseApiTest):
 
 V2_ADDED_MIGRATIONS = {  # migrations added to existing apps after v1.4 (2.0 structure changes)
     "workflows": ["0003_notification_leave_request"],  # leave notifications
-    "accounts": ["0003_mfa_recovery_code", "0004_email_verification", "0005_temp_password_expiry"],
+    "accounts": ["0003_mfa_recovery_code", "0004_email_verification", "0005_temp_password_expiry",
+                 "0006_user_avatar", "0007_user_notify_email", "0008_backup_codes_and_passkeys", "0009_user_password_changed_at"],
     "organization": ["0004_structure_change", "0005_unit_restricted", "0006_station_level",
                      "0007_change_request", "0008_change_request_kinds", "0009_change_request_batch", "0010_change_request_rank_status",
-                     "0011_remove_station_level", "0012_departments_and_formation_roles"],
-    "ranks": ["0004_add_command_ranks", "0005_police_rank_categories", "0006_army_rank_categories"],
+                     "0011_remove_station_level", "0012_departments_and_formation_roles", "0013_district_station_formation_roles",
+                     "0014_police_station_departments", "0015_remove_stray_draft_structure_change",
+                     "0016_rename_branch_code_to_ppg", "0017_alter_unittype_formation_role"],
+    "ranks": ["0004_add_command_ranks", "0005_police_rank_categories", "0006_army_rank_categories",
+              "0007_rank_abbreviation", "0008_presidential_guard_ranks"],
     "personnel": ["0003_personnelprofile", "0004_disciplinary_and_documents", "0005_supervisor_and_account",
                   "0006_death_record_and_statuses", "0007_command_appointments", "0008_attendance_support_category",
                   "0009_unit_tasks", "0010_scale_indexes", "0011_department_and_appointment_roles", "0012_strength_snapshot"],
