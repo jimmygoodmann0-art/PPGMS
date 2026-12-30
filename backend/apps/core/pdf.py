@@ -9,10 +9,7 @@ from typing import Sequence
 PAGE_W, PAGE_H, MARGIN = 595, 842, 48  # A4 portrait, points
 BODY_TOP, BODY_BOTTOM = PAGE_H - 96, 64
 GREY = (0.4, 0.43, 0.48)
-# (main colour, line, small text on the main colour). Reports use the crest's green and gold; printed ID cards stay navy so that cards already in
-# use and newly printed ones look the same. Change the cards only together with a full reprint.
-GREEN_THEME = ((0.027, 0.322, 0.169), (0.92, 0.68, 0.1), (1.0, 0.78, 0.17))
-NAVY_THEME = ((0.07, 0.12, 0.22), (0.72, 0.56, 0.18), (0.85, 0.72, 0.35))
+GREEN, GOLD, BRIGHT_GOLD = (0.027, 0.322, 0.169), (0.92, 0.68, 0.1), (1.0, 0.78, 0.17)  # from the crest; bright gold only on green
 
 # Helvetica advance widths for ASCII 32..126 (units per 1000 em), regular and bold.
 _REG = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556,
@@ -88,12 +85,10 @@ class _Page:
         self.ops.append(f"{r:.3f} {g:.3f} {b:.3f} rg {x:.2f} {y:.2f} {w:.2f} {h:.2f} re f")
 
 
-def build_pdf(title: str, sections: Sequence[dict], *, org: str = "", subtitle: str = "", footer: str = "", page_label: str = "Page",
-              theme=GREEN_THEME) -> bytes:
+def build_pdf(title: str, sections: Sequence[dict], *, org: str = "", subtitle: str = "", footer: str = "", page_label: str = "Page") -> bytes:
     """sections: [{"heading": str, "note": str (optional), "columns": [header, ...] (optional), "rows": [[cell, ...], ...]}].
     Without "columns" a section is a list of label/value lines (two cells per row). Column widths are shared equally, except that the
     first column of a table takes half the width when there are three or more columns."""
-    main, line_color, small = theme
     pages: list[_Page] = []
     state = {"page": None, "y": 0.0}
     width = PAGE_W - 2 * MARGIN
@@ -101,10 +96,10 @@ def build_pdf(title: str, sections: Sequence[dict], *, org: str = "", subtitle: 
     def new_page():
         p = _Page()
         pages.append(p)
-        p.fill(0, PAGE_H - 64, PAGE_W, 64, main)
-        p.fill(0, PAGE_H - 67, PAGE_W, 3, line_color)
+        p.fill(0, PAGE_H - 64, PAGE_W, 64, GREEN)
+        p.fill(0, PAGE_H - 67, PAGE_W, 3, GOLD)
         if org:
-            p.text(MARGIN, PAGE_H - 28, org.upper(), 9, True, small)
+            p.text(MARGIN, PAGE_H - 28, org.upper(), 9, True, BRIGHT_GOLD)
         p.text(MARGIN, PAGE_H - 48, title, 15, True, (1, 1, 1))
         state["page"], state["y"] = p, BODY_TOP
         return p
@@ -133,9 +128,9 @@ def build_pdf(title: str, sections: Sequence[dict], *, org: str = "", subtitle: 
             widths = [width * 0.62, width * 0.38] if ncol == 2 else [width]
         need(46)
         state["y"] -= 6
-        state["page"].text(MARGIN, state["y"], sec.get("heading", ""), 11.5, True, main)
+        state["page"].text(MARGIN, state["y"], sec.get("heading", ""), 11.5, True, GREEN)
         state["y"] -= 4
-        state["page"].rule(MARGIN, MARGIN + width, state["y"], line_color, 1)
+        state["page"].rule(MARGIN, MARGIN + width, state["y"], GOLD, 1)
         state["y"] -= 14
         if sec.get("note"):
             for line in _wrap(sec["note"], 9, width):
