@@ -47,8 +47,8 @@ class GuardStructureTests(TemplateBase):
         from apps.organization.models import UnitType
         offices = UnitType.objects.filter(code__startswith="URUR_")
         self.assertEqual({o.name_so for o in offices},
-                         {"Howlgelin", "Xafiiska Ururka", "Maamulka Lacagta", "Saadka", "Xubinta Caafimaadka"})
-        self.assertTrue(all(o.parent_type.code == "URUR" for o in offices))
+                         {"Howlgelin", "Xafiiska", "Maamulka Lacagta", "Saadka", "Xubinta Caafimaadka"})
+        self.assertTrue(all(o.parent_type.code == "HORIN" for o in offices))  # created first by the Guard seed, under Horin
 
     def test_idempotent(self):
         self.run_cmd(apply=True)

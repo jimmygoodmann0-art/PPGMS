@@ -1,3 +1,4 @@
 -r requirements.txt
 pip-audit>=2.7
 coverage>=7.5
+tblib>=3  # lets parallel test workers report full tracebacks

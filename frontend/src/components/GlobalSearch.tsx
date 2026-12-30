@@ -158,6 +158,8 @@ export function GlobalSearch() {
       <p className="sr-only" role="status" aria-live="polite">{status}</p>
 
       {popOpen && (
+        // only keeps focus in the search box while the results are clicked; it is not a control
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions
         <div className="gs-pop" onMouseDown={(e) => { if ((e.target as HTMLElement).closest("button") === null) e.preventDefault(); }}>
           {searching && phase === "done" && present.length > 1 && (
             <div className="gs-tabs" role="group" aria-label={t("gs.filterBy")}>

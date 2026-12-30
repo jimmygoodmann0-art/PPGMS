@@ -17,6 +17,7 @@ TYPES = "/api/v1/organization/unit-types/"
 DESIGS = "/api/v1/organization/designations/"
 RULES = "/api/v1/organization/designation-rules/"
 STRUCT = "/api/v1/organization/structure/"
+TEMPLATE = ("TALISKA_GUUD", "QAYB", "GAAS", "GUUTO", "URUR", "HORIN", "KOOX", "UNUG")  # the seed adds the Guard's own types beside these
 
 
 class TemplateBase(BaseApiTest):
@@ -66,7 +67,7 @@ class SeededReferenceTests(TemplateBase):
 
     def test_template_levels_and_reference_strengths(self):
         rows = [(t.code, t.tier, t.parent_type.code if t.parent_type else None, t.reference_min, t.reference_max,
-                 t.standard_per_parent) for t in UnitType.objects.order_by("tier")]
+                 t.standard_per_parent) for t in UnitType.objects.filter(code__in=TEMPLATE).order_by("tier")]
         self.assertEqual(rows, [
             ("TALISKA_GUUD", 1, None, None, None, None), ("QAYB", 2, "TALISKA_GUUD", 6000, 7000, None),
             ("GAAS", 3, "QAYB", 3500, 3500, 2), ("GUUTO", 4, "GAAS", 900, 1001, None),
@@ -374,7 +375,7 @@ class FindingsTests(TemplateBase):
         self.add(c, "QX", "BARI-PPG", "QAYB")
         self.add(c, "G1", "QX", "GAAS")
         self.add(c, "H1", "G1", "HORIN")  # skips Guuto and Urur
-        f = [x for x in self.findings(c) if x["code"] == "non_standard_parent"]
+        f = [x for x in self.findings(c) if x["code"] == "non_standard_parent" and not x["unit"]["code"].startswith("PPG-")]  # the seeded Horin sit under the city Guard
         self.assertEqual([(x["unit"]["code"], x["parent_type"]) for x in f], [("H1", "GAAS")])
 
     def test_findings_are_limited_to_the_callers_scope(self):
@@ -396,7 +397,7 @@ class CatalogueApiTests(TemplateBase):
         reader = self.client_for(self.make_user("rd", "read_only", unit="BARI"))
         for url in (TYPES, DESIGS, RULES):
             self.assertEqual(reader.get(url).status_code, 200, url)
-        self.assertEqual(len(reader.get(TYPES).data), 8)
+        self.assertTrue(set(TEMPLATE) <= {t["code"] for t in reader.get(TYPES).data})
         chief = self.client_for(self.make_user("chief", "regional_chief", unit="BARI"))
         self.assertEqual(chief.post(TYPES, {"code": "NEWT", "name_en": "x", "tier": 9}, format="json").status_code, 403)
         self.assertEqual(chief.post(DESIGS, {"code": "NEWD", "name_en": "x"}, format="json").status_code, 403)

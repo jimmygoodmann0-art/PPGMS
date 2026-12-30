@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.urls import path
+from django.urls import path, re_path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 
@@ -114,7 +114,8 @@ urlpatterns = [
     path("setup/status/", SetupStatusView.as_view()),
     path("internal/attendance-reports/run/", AttendanceReportRunView.as_view()),
     path("internal/whatsapp/webhook/", WhatsAppWebhookView.as_view()),
-    path("verify/<str:code>/", VerifyReportView.as_view()),
+    # A sealed report has a 24-character hexadecimal code; an ID card or letter has 12 characters and is served by VerifyView below.
+    re_path(r"^verify/(?P<code>[0-9a-f]{24})/$", VerifyReportView.as_view()),
     path("presence/flags/", PresenceFlagsView.as_view()),
     path("presence/cards.pdf", CardsPdfView.as_view()),
     path("presence/card/<str:token>/", CardView.as_view()),

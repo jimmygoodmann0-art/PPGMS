@@ -59,7 +59,7 @@ class ReferenceTests(OrgStructureBase):
 
     def test_standard_unit_types_carry_their_formation_role(self):
         roles = dict(UnitType.objects.exclude(formation_role="").values_list("code", "formation_role"))
-        self.assertEqual(roles, {"TALISKA_GUUD": "ghq", "QAYB": "regional", "GUUTO": "brigade", "URUR": "battalion"})
+        self.assertEqual(roles, {"PPG_COMMAND": "ghq", "TALISKA_GUUD": "ghq", "QAYB": "regional", "GUUTO": "brigade", "URUR": "battalion"})
 
     def test_finance_and_medical_rosters_are_restricted_by_default(self):
         self.assertEqual(set(Department.objects.filter(restricted_roster=True).values_list("code", flat=True)), {"MEDICAL", "FINANCE"})
@@ -224,7 +224,8 @@ class ChartAndAnalyticsTests(OrgStructureBase):
         roots = r.json()["roots"]
         self.assertEqual([n["formation_role"] for n in roots], ["ghq"])  # General Headquarters first, on top
         kids = roots[0]["children"]
-        self.assertTrue(kids and all(k["formation_role"] == "regional" for k in kids))  # then the regional commands
+        # then the regional commands (this test database also holds the older PPG-HQ headquarters beside the Guard command)
+        self.assertEqual({k["formation_role"] for k in kids}, {"ghq", "regional"})
         node = find(r.json()["roots"], "BARI-PPG-U9")
         self.assertIsNotNone(node)
         self.assertEqual((node["total"], node["active"], node["inactive"]), (2, 1, 1))

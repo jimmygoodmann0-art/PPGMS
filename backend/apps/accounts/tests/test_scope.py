@@ -11,7 +11,7 @@ class ScopeTests(BaseApiTest):
     def test_global_user_sees_whole_tree(self):
         c = self.client_for(self.make_user("hqr", "hq_reporting"))
         r = c.get("/api/v1/organization/units/?page_size=100")
-        self.assertEqual(r.data["count"], 1 + 3 + 6)  # headquarters, 3 regions, Guard and test-fixture command in each
+        self.assertEqual(r.data["count"], 1 + 3 + 6 + 16)  # headquarters, 3 regions, 2 commands in each, and the seeded Guard (command, city, 2 Horin with a Koox and 5 sections each)
 
     def test_regional_chief_is_confined_to_own_region(self):
         c = self.client_for(self.make_user("bari", "regional_chief", unit="BARI"))
@@ -43,7 +43,7 @@ class ScopeTests(BaseApiTest):
 
     def test_branch_admin_can_create_in_scope_but_not_outside(self):
         c = self.client_for(self.make_user("guardadm", "branch_admin", unit="BARI", branch="PPG"))
-        body = {"code": "bari-guard-u1", "name_en": "Unit 1", "level": "unit",
+        body = {"code": "bari-ppg-u1", "name_en": "Unit 1", "level": "unit",
                 "parent": str(self.unit("BARI-PPG").pk)}
         r = c.post("/api/v1/organization/units/", body, format="json")
         self.assertEqual(r.status_code, 201, r.data)
@@ -99,4 +99,4 @@ class ScopeTests(BaseApiTest):
         admin = self.client_for(self.make_user("adm", "hq_admin"))
         data = admin.get("/api/v1/dashboard/").data
         self.assertIn("accounts", data)
-        self.assertEqual(data["scope"]["units_in_scope"], 10)  # the Guard-only seeded tree plus the test-fixture commands
+        self.assertEqual(data["scope"]["units_in_scope"], 26)  # the seeded Guard tree plus the test-fixture regions and commands

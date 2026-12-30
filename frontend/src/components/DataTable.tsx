@@ -230,6 +230,8 @@ export function DataTable<R>({
                           <Icon name={active ? (sort!.dir === "asc" ? "chevronUp" : "chevronDown") : "sort"} size={14} />
                         </button>
                       ) : <span className="dt-head">{c.header}</span>}
+                      {/* a focusable separator is an ARIA "window splitter": an interactive widget the rule does not know about */}
+                      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions */}
                       <span className="dt-resize" role="separator" aria-orientation="vertical" tabIndex={0}
                             aria-label={t("table.resize", { name: c.header })} aria-valuemin={MIN_COL} aria-valuemax={MAX_COL}
                             aria-valuenow={Math.round(widthOf(c))}

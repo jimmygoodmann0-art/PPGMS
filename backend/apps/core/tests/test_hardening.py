@@ -221,7 +221,7 @@ class MfaReplayTests(BaseApiTest):
                                       "structure_approver", "command_authority", "super_admin",
                                       "payroll_officer", "payroll_approver", "survivor_officer", "payment_officer", "payment_reconciler",
                                       "weapons_custodian", "regional_commander", "transport_officer", "vehicle_disposal_approver",
-                                      "hq_reporting", "unit_admin",
+                                      "hq_reporting", "unit_admin", "medical_officer",
                                       "ministry_viewer"})  # roles that can export or manage personnel need MFA too
         unit_for = {"headquarters": "HQ", "region": "BARI", "branch_command": "BARI-PPG", "unit": "BARI-PPG"}
         for code in sorted(privileged):

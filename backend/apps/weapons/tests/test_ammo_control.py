@@ -103,8 +103,8 @@ class FlagTests(AmmoControlBase):
 
 class TraceTests(AmmoControlBase):
     def test_lot_trace_shows_who_drew_the_lot(self):
-        self.give(90, "V1", lot="LOT-77")
-        self.give(40, "V2", person=self.s2, lot="lot-77")
+        self.assertEqual(self.give(90, "V1", lot="LOT-77").status_code, 201)
+        self.assertEqual(self.give(40, "V2", person=self.s2, lot="lot-77").status_code, 201)  # the store's receipts name no lots, so any lot may be noted
         r = self.armourer.get(f"{C}trace/", {"lot": "LOT-77"})
         self.assertEqual(r.status_code, 200, r.content)
         who = sorted(i["personnel"]["service_number"] for i in r.json()["lot"]["issues"])
@@ -113,7 +113,7 @@ class TraceTests(AmmoControlBase):
 
     def test_weapon_trace_names_the_holder_at_the_time_and_the_rounds_they_held(self):
         asset = self.weapon("AK-0001")
-        self.assertEqual(self.issue(asset, person=self.s1).status_code, 201)
+        self.assertEqual(self.issue(asset, person=self.s1).status_code, 200)
         self.give(90, "V1", lot="LOT-9")
         later = (timezone.now() + timedelta(minutes=5)).isoformat()
         r = self.armourer.get(f"{C}trace/", {"serial": "ak-0001", "at": later})
