@@ -16,6 +16,9 @@ function parseViews(raw: string | null): SavedView[] {
   } catch { return []; }
 }
 
+/** The field appears because the user pressed Save, so the cursor goes straight to it. */
+const focusOnOpen = (el: HTMLInputElement | null) => el?.focus();
+
 /**
  * Saved filter views for a list page, plus "back to where you were": the page's filters are remembered for the session, so
  * coming back from a person, a report or any detail page restores them.
@@ -84,7 +87,7 @@ export function SavedViews({ pageKey, current, apply, hasFilters, restore = true
         <form className="row" style={{ alignItems: "end", gap: ".5rem" }} onSubmit={save}>
           <label className="field" style={{ margin: 0 }}>
             <span>{t("sv.name")}</span>
-            <input value={name} maxLength={40} autoFocus onChange={(e) => setName(e.target.value)} />
+            <input value={name} maxLength={40} ref={focusOnOpen} onChange={(e) => setName(e.target.value)} />
           </label>
           <button type="submit" disabled={!name.trim()}>{t("sv.confirm")}</button>
           <button type="button" className="secondary" onClick={() => { setNaming(false); setName(""); }}>{t("common.cancel")}</button>
