@@ -8,7 +8,7 @@ from datetime import timedelta
 from django.core import signing
 from django.utils import timezone
 
-from apps.core.pdf import NAVY_THEME, build_pdf
+from apps.core.pdf import build_pdf
 from apps.personnel.models import Personnel
 from apps.personnel.services import NOT_SERVING
 
@@ -77,8 +77,7 @@ def cards_pdf(people, base):
         rank = (p.rank.name_en if p.rank else "")
         sections.append({"heading": p.full_name, "rows": [["Rank", rank], ["Number", p.service_number or "-"], ["Unit", p.org_unit.name_en]],
                          "qr": f"{base}/card/{card_token(p)}"})
-    return build_pdf("Identity cards", sections, org="Puntland Presidential Guard", footer="Scan to verify. Cut and laminate.",
-                     theme=NAVY_THEME)  # same look as the cards already in use
+    return build_pdf("Identity cards", sections, org="Puntland Presidential Guard", footer="Scan to verify. Cut and laminate.")
 
 
 # ---- verifiable reports -------------------------------------------------------------------------------------------------------
