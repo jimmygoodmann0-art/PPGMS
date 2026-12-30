@@ -143,6 +143,7 @@ export function Dashboard() {
   const now = new Date();
 
   let body = null;
+  let kpiRow = null; // the day's figures, shown inside the green header
   let pdfSections: { title: string; rows: [string, string][] }[] = [];
   if (n) {
     // Things that wait for a decision by this person (shown in Action & Workload), then logistics lines that deserve a look (shown in Fleet & Logistics).
@@ -213,6 +214,7 @@ export function Dashboard() {
       n.reports?.awaiting_review === undefined && n.reports && <Kpi key="r" to="/reports" icon="file" label={t("dash.myOpen")} value={n.reports.my_open} />,
       n.accounts && <Kpi key="c" to="/users" icon="lock" label={t("dash.activeUsers")} value={n.accounts.active} />,
     ].filter(Boolean).slice(0, 6);
+    if (kpis.length > 0) kpiRow = <div className="kpis">{kpis}</div>;
 
     const row = (x: { to: string; label: string; n: number; bad: boolean }) => (
       <Link key={x.label} className={`approval-row${x.bad ? " bad" : ""}`} to={x.to}>
@@ -243,7 +245,6 @@ export function Dashboard() {
 
     body = (
       <>
-        {kpis.length > 0 && <div className="kpis">{kpis}</div>}
         <h2 className="section-title">{t("dash.opsOverview")}</h2>
         <div className="dash-cols">
           <div className="dash-stack">
@@ -287,6 +288,7 @@ export function Dashboard() {
 
   return (
     <div className="dash">
+      <div className="dash-band">
       <div className="dash-top">
         <div className="hero">
           <img src="/ppg-logo.jpg" alt="Puntland Presidential Guard logo" width={64} height={64} />
@@ -296,12 +298,17 @@ export function Dashboard() {
             <p className="muted dash-date">{formatLongDate(now, lang)} · {t("dash.todayHint")}</p>
           </div>
         </div>
+        <div className="row">
+        {can("attendance.record") && <Link className="btn cta" to="/roll-call"><Icon name="checklist" size={18} /><span>{t("nav.rollCall")}</span></Link>}
         {n && (
           <ExportPdfButton filename="dashboard.pdf" build={() => ({
             title: t("dash.title"),
             sections: pdfSections.map((s) => ({ heading: s.title, columns: [{ header: "", width: 3 }, { header: "", width: 1, align: "right" as const }], rows: s.rows })),
           })} />
         )}
+        </div>
+      </div>
+      {kpiRow}
       </div>
       <ErrorNotice error={error} />
       {loading && !n ? <Skeleton label={t("common.loading")} /> : body}

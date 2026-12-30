@@ -17,9 +17,9 @@ import { ThemeToggle } from "../theme/ThemeToggle";
 import { PageBoundary } from "./PageBoundary";
 import { Loading } from "./ui";
 import { BottomBar, type BottomItem } from "./BottomBar";
+import { TopNav } from "./TopNav";
 import { searchableModules } from "../lib/search";
 
-const SIDEBAR_KEY = "ppgms.sidebar";
 const GROUPS_KEY = "ppgms.navgroups"; // names of the sidebar sections the user has folded away
 
 type NavItem = { to: string; label: Key; icon: IconName; show: boolean; match?: string[]; go?: string };
@@ -137,13 +137,9 @@ export function Layout() {
     { to: "/equipment", label: "nav.equipment", show: ["vehicles.view", "weapons.view", "equipment.manage"].some(can) },
   ];
 
-  // ---- responsive sidebar: drawer < 768px, persistent sidebar/rail >= 768px ----
-  const isMobile = useMedia("(max-width: 767px)");
-  const isTablet = useMedia("(max-width: 959px)");
-  const [pref, setPref] = useState<"collapsed" | "expanded" | null>(() => {
-    try { const v = localStorage.getItem(SIDEBAR_KEY); return v === "collapsed" || v === "expanded" ? v : null; } catch { return null; }
-  });
-  const collapsed = isTablet || pref === "collapsed"; // below 960px always the icon rail; from 960px the full sidebar unless the user collapsed it
+  // ---- computers: menu bar across the top; tablets and phones: slide-in menu; phones also get the bottom bar ----
+  const isPhone = useMedia("(max-width: 767px)");
+  const isDrawer = useMedia("(max-width: 959px)");
   const [open, setOpen] = useState(false);
   const [folded, setFolded] = useState<string[]>(() => {
     try { const v: unknown = JSON.parse(localStorage.getItem(GROUPS_KEY) ?? "[]"); return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []; } catch { return []; }
@@ -152,26 +148,19 @@ export function Layout() {
     setFolded(next);
     try { localStorage.setItem(GROUPS_KEY, JSON.stringify(next)); } catch { /* preference only */ }
   };
-  const drawerOpen = open && isMobile;
+  const drawerOpen = open && isDrawer;
   const menuBtn = useRef<HTMLButtonElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
   const sidebar = useRef<HTMLDivElement>(null);
-  const [tip, setTip] = useState<{ text: string; top: number } | null>(null);
 
   const closeDrawer = useCallback((restoreFocus = false) => {
     setOpen(false);
     if (restoreFocus) menuBtn.current?.focus();
   }, []);
-  const toggleCollapsed = () => {
-    const next = collapsed ? "expanded" : "collapsed";
-    setPref(next);
-    setTip(null);
-    try { localStorage.setItem(SIDEBAR_KEY, next); } catch { /* preference only */ }
-  };
 
   // close after any navigation (link tap, back/forward) and when the viewport grows past the drawer breakpoint
   useEffect(() => { setOpen(false); }, [location.pathname]);
-  useEffect(() => { if (!isMobile) setOpen(false); }, [isMobile]);
+  useEffect(() => { if (!isDrawer) setOpen(false); }, [isDrawer]);
 
   // while the drawer is open: lock background scroll, move focus in, Escape closes, Tab stays inside
   useEffect(() => {
@@ -192,14 +181,6 @@ export function Layout() {
     return () => { document.body.style.overflow = prev; document.removeEventListener("keydown", onKey); };
   }, [drawerOpen, closeDrawer]);
 
-  const showTip = (text: string) => (e: { currentTarget: HTMLElement }) => {
-    if (!collapsed || isMobile) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    setTip({ text, top: r.top + r.height / 2 });
-  };
-
-  // the icon rail has no room for section headings, so it shows every page with a thin divider between sections
-  const rail = collapsed && !isMobile;
   const isHere = (to: string) => (to === "/" ? location.pathname === "/" : location.pathname === to || location.pathname.startsWith(`${to}/`));
   const placed = new Set(NAV_SECTIONS.flatMap((sec) => sec.to));
   const sections = [
@@ -238,26 +219,34 @@ export function Layout() {
   }
 
   return (
-    <div className={`shell${collapsed ? " sb-collapsed" : ""}${isMobile ? " with-bb" : ""}`}>
+    <div className={`shell${isPhone ? " with-bb" : ""}`}>
+      <div className="site-head">
       <header className="topbar">
         <div className="topbar-start">
           <button ref={menuBtn} type="button" className="icon-btn menu-btn" onClick={() => setOpen(true)}
                   aria-label={t("nav.open")} aria-expanded={drawerOpen} aria-controls="app-sidebar">
             <Icon name="menu" size={20} />
           </button>
-          <span className="brand" style={{ display: "inline-flex", alignItems: "center", gap: ".5rem" }}>
-            <img src="/puntland-flag.svg" alt="Puntland flag" width={36} height={24} style={{ borderRadius: 3, boxShadow: "0 0 0 1px rgba(198,161,91,.7)" }} />
+          <Link className="brand" to="/">
+            <img src="/ppg-logo.jpg" alt="" width={44} height={44} />
             <span className="brand-text">{t("app.name")}</span>
-          </span>
+          </Link>
         </div>
         <GlobalSearch />
         <div className="topbar-actions">
-          {!isMobile && <><InstallButton /><ThemeToggle /></>}
+          {!isPhone && <><InstallButton /><ThemeToggle /></>}
           <button onClick={() => void switchLang()} lang={lang === "en" ? "so" : "en"}>{t("lang.other")}</button>
+          {!isPhone && (
+            <Link className="icon-btn bell" to="/notifications" aria-label={count > 0 ? `${t("nav.notifications")} (${count})` : t("nav.notifications")} title={t("nav.notifications")}>
+              <Icon name="bell" size={18} />{count > 0 && <span className="bb-badge" aria-hidden="true">{count > 99 ? "99+" : count}</span>}
+            </Link>
+          )}
           <Link className="icon-btn" to="/account" aria-label={t("nav.account")} title={t("nav.account")}><Avatar size={28} /></Link>
-          {!isMobile && <button className="icon-btn" onClick={() => void logout()} aria-label={t("common.signOut")} title={t("common.signOut")}><Icon name="logout" size={18} /></button>}
+          {!isPhone && <button className="icon-btn" onClick={() => void logout()} aria-label={t("common.signOut")} title={t("common.signOut")}><Icon name="logout" size={18} /></button>}
         </div>
       </header>
+      {!isDrawer && <TopNav sections={sections} isHere={isHere} />}
+      </div>
       {import.meta.env.VITE_PREVIEW === "1" && <div className="preview-banner" role="note">{t("preview.banner")}</div>}
       <div className="scope-strip" aria-label={t("scope.label")}>
         {me && me.assignments.length > 0 ? (
@@ -278,29 +267,23 @@ export function Layout() {
         )}
       </div>
       {drawerOpen && <button type="button" className="sidebar-backdrop" tabIndex={-1} aria-hidden="true" onClick={() => closeDrawer()} />}
-      <div id="app-sidebar" ref={sidebar} className={`sidebar${drawerOpen ? " open" : ""}`}
+      {isDrawer && <div id="app-sidebar" ref={sidebar} className={`sidebar${drawerOpen ? " open" : ""}`}
            role={drawerOpen ? "dialog" : undefined} aria-modal={drawerOpen ? true : undefined} aria-label={drawerOpen ? t("nav.label") : undefined}>
         <div className="nav-head">
           <span className="nav-brand">
-            <img src="/puntland-flag.svg" alt="" width={36} height={24} style={{ borderRadius: 3, boxShadow: "0 0 0 1px rgba(198,161,91,.7)" }} />
+            <img src="/ppg-logo.jpg" alt="" width={36} height={36} />
             {t("app.name")}
           </span>
           <button ref={closeBtn} type="button" className="icon-btn nav-close" onClick={() => closeDrawer(true)} aria-label={t("nav.close")}>
             <Icon name="close" size={20} />
           </button>
-          <button type="button" className="icon-btn nav-toggle" onClick={toggleCollapsed} aria-expanded={!collapsed}
-                  aria-controls="app-nav" aria-label={collapsed ? t("nav.expand") : t("nav.collapse")}
-                  onMouseEnter={showTip(collapsed ? t("nav.expand") : t("nav.collapse"))} onMouseLeave={() => setTip(null)}
-                  onFocus={showTip(collapsed ? t("nav.expand") : t("nav.collapse"))} onBlur={() => setTip(null)}>
-            <Icon name={collapsed ? "chevronsRight" : "chevronsLeft"} size={18} />
-          </button>
         </div>
         <nav id="app-nav" className="nav" aria-label={t("nav.label")}>
           {sections.map((sec) => {
-            const isOpen = rail || !sec.title || !folded.includes(sec.key);
+            const isOpen = !sec.title || !folded.includes(sec.key);
             return (
               <div className="nav-group" key={sec.key}>
-                {sec.title && !rail && (
+                {sec.title && (
                   <button type="button" className="nav-group-head" aria-expanded={isOpen} aria-controls={`nav-g-${sec.key}`}
                           onClick={() => saveFolded(isOpen ? [...folded, sec.key] : folded.filter((k) => k !== sec.key))}>
                     <span>{t(sec.title)}</span>
@@ -313,8 +296,7 @@ export function Layout() {
                     return (
                       <NavLink key={i.to} to={i.go ?? i.to} end={i.to === "/"} className={() => ((i.match ?? [i.to]).some(isHere) ? "active" : "")}
                                data-unread={i.to === "/notifications" && count > 0 ? "" : undefined}
-                               onClick={() => setOpen(false)}
-                               onMouseEnter={showTip(label)} onMouseLeave={() => setTip(null)} onFocus={showTip(label)} onBlur={() => setTip(null)}>
+                               onClick={() => setOpen(false)}>
                         <Icon name={i.icon} size={20} />
                         <span className="nav-label">{label}</span>
                       </NavLink>
@@ -325,15 +307,14 @@ export function Layout() {
             );
           })}
         </nav>
-        {isMobile && (
+        {isPhone && (
           <div className="nav-foot">
             <ThemeToggle />
             <InstallButton />
             <button type="button" className="nav-signout" onClick={() => void logout()}><Icon name="logout" size={18} /><span>{t("common.signOut")}</span></button>
           </div>
         )}
-      </div>
-      {tip && <div className="nav-tip" role="presentation" style={{ top: tip.top }}>{tip.text}</div>}
+      </div>}
       <main>
         <CrumbProvider>
         <Breadcrumbs />
@@ -366,7 +347,7 @@ export function Layout() {
         </CrumbProvider>
       </main>
       <footer className="muted small" style={{ textAlign: "center", padding: "1rem" }}>{t("app.name")} · {t("app.footer")}</footer>
-      {isMobile && <BottomBar items={quick} isHere={isHere} />}
+      {isPhone && <BottomBar items={quick} isHere={isHere} />}
       <StepUpDialog />
     </div>
   );

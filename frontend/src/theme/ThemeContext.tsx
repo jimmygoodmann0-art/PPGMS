@@ -15,8 +15,8 @@ function apply(mode: ThemeMode) {
   const dark = mode === "dark" || (mode === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   if (mode === "system") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", mode);
   root.style.colorScheme = dark ? "dark" : "light";
-  // Browser/status-bar colour matches the topbar, which is Midnight Navy (--chrome) in both themes.
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#14263D");
+  // Browser/status-bar colour matches the topbar, which is emblem green (--chrome) in both themes.
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#07522B");
 }
 
 const Ctx = createContext<{ mode: ThemeMode; setMode: (m: ThemeMode) => void }>({ mode: "system", setMode: () => {} });
