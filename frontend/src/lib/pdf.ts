@@ -110,8 +110,8 @@ const num = (n: number) => (Math.round(n * 100) / 100).toString();
 interface PageOps { ops: string[] }
 
 type Color = number | [number, number, number];  // gray level, or r g b (0..1)
-const NAVY: Color = [0.04, 0.12, 0.25];
-const GOLD: Color = [0.78, 0.63, 0.29];
+const GREEN: Color = [0.027, 0.322, 0.169]; // the crest's green, as on screen
+const GOLD: Color = [1, 0.78, 0.17];
 const fillOp = (c: Color) => (typeof c === "number" ? `${c} g` : `${c[0]} ${c[1]} ${c[2]} rg`);
 const strokeOp = (c: Color) => (typeof c === "number" ? `${c} G` : `${c[0]} ${c[1]} ${c[2]} RG`);
 
@@ -138,7 +138,7 @@ export function buildPdf(doc: PdfDoc): Uint8Array {
   const banner = (full: boolean) => {
     if (!brand) return;
     const bh = full ? 78 : 26;
-    rect(0, PH - bh, PW, bh, NAVY);
+    rect(0, PH - bh, PW, bh, GREEN);
     rect(0, PH - bh - 2.5, PW, 2.5, GOLD);
     const cls = encode(brand.classification.toUpperCase());
     if (full) {
@@ -223,7 +223,7 @@ export function buildPdf(doc: PdfDoc): Uint8Array {
     const label = encode(doc.pageLabel ? doc.pageLabel(idx + 1, total) : `Page ${idx + 1} of ${total}`);
     if (brand) {
       rule(M + 4, GOLD, 1);
-      text(encode(brand.classification.toUpperCase()), M, M - 8, 7.5, true, NAVY);
+      text(encode(brand.classification.toUpperCase()), M, M - 8, 7.5, true, GREEN);
       text(label, PW - M - textWidth(label, 8, false), M - 8, 8, false, 0.45);
       text(encode([footer, brand.reference].filter(Boolean).join("   |   ")), M, M - 19, 7, false, 0.5);
       return;

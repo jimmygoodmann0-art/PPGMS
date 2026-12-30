@@ -37,6 +37,13 @@ class FlagAndCardTests(TrustBase):
         self.assertEqual(PresenceCheck.objects.count(), 1)
         self.assertNotIn("not_verified_in_person", dict(trust.flags(Personnel.objects.filter(pk=person.pk))).get(person, []))
 
+    def test_reports_are_green_and_printed_cards_keep_the_look_already_in_use(self):
+        green, navy = b"0.027 0.322 0.169 rg", b"0.070 0.120 0.220 rg"
+        cards = trust.cards_pdf([self.person("PPG-HORIN-ESCORT-K1", "Card Holder")], "https://example.org")
+        report = daily_pdf.build("morning", DAY)
+        self.assertEqual((navy in cards, green in cards), (True, False))
+        self.assertEqual((navy in report, green in report), (False, True))
+
     def test_cards_are_useless_without_the_right_leader(self):
         person = self.person("PPG-HORIN-RESERVE", "Other Horin")
         url = f"/api/v1/presence/card/{trust.card_token(person)}/"
