@@ -15,6 +15,9 @@ const LABEL: Record<SearchModule, Key> = {
 const ALL_TAB = 4;
 
 type Phase = "idle" | "loading" | "done";
+const OPEN_EVENT = "ppgms:search";
+/** Opens the search from elsewhere (the bottom bar on phones). */
+export const openSearch = () => window.dispatchEvent(new Event(OPEN_EVENT));
 
 const isTyping = (el: EventTarget | null) => {
   const n = el as HTMLElement | null;
@@ -73,6 +76,12 @@ export function GlobalSearch() {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [modules.length]);
+
+  useEffect(() => {
+    const show = () => setMobile(true);
+    window.addEventListener(OPEN_EVENT, show);
+    return () => window.removeEventListener(OPEN_EVENT, show);
+  }, []);
 
   useEffect(() => { if (mobile) input.current?.focus(); }, [mobile]);
 

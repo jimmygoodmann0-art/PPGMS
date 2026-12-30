@@ -7,7 +7,7 @@ import { useAuth } from "../auth/AuthContext";
 import { DataTable, type Column } from "../components/DataTable";
 import { FilterBar } from "../components/FilterBar";
 import { statusTone } from "../components/status";
-import { Chip, ErrorNotice, Field, Loading, Tabs, EmptyState } from "../components/ui";
+import { Chip, ErrorNotice, Field, Loading, Tabs } from "../components/ui";
 import { useI18n, type Key } from "../i18n";
 
 type Tab = "records" | "courses" | "summary";
@@ -108,6 +108,12 @@ function CoursesTab() {
   const list = useFetch<Course[]>("/training/courses/");
   const [adding, setAdding] = useState(false);
   const [f, setF] = useState({ code: "", name_en: "", name_so: "", duration_days: "" });
+  const columns: Column<Course>[] = [
+    { id: "name", header: t("tr.course"), width: 260, locked: true, sort: (c) => name(c), cell: (c) => name(c) },
+    { id: "code", header: t("tr.code"), width: 180, sort: (c) => c.code, cell: (c) => c.code },
+    { id: "days", header: t("tr.duration"), width: 140, align: "right", sort: (c) => c.duration_days, cell: (c) => c.duration_days ?? "-" },
+    { id: "state", header: t("tr.status"), width: 130, sort: (c) => (c.active ? 0 : 1), cell: (c) => <Chip tone={c.active ? "ok" : "neutral"}>{t(c.active ? "common.active" : "common.inactive")}</Chip> },
+  ];
   const [error, setError] = useState<unknown>(null);
 
   async function add(e: FormEvent) {
@@ -136,15 +142,8 @@ function CoursesTab() {
         </form>
       )}
       <ErrorNotice error={list.error} />
-      {list.loading && !list.data ? <Loading /> : null}
-      <ul className="list">
-        {list.data?.map((c) => (
-          <li key={c.id} className="item">
-            <h2>{name(c)}</h2>
-            <span className="muted">{c.code}{c.duration_days ? ` · ${c.duration_days} d` : ""}{!c.active ? ` · ${t("common.inactive")}` : ""}</span>
-          </li>
-        ))}
-      </ul>
+      <DataTable id="training-courses" caption={t("tr.tab.courses")} columns={columns} rows={list.data} rowKey={(c) => c.id} loading={list.loading}
+                 clientPageSize={25} empty={{ icon: "cap", title: t("common.empty") }} />
     </>
   );
 }
@@ -154,6 +153,13 @@ function SummaryTab() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const data = useFetch<TrainingSummary>("/training/summary/", { from, to });
+  type Row = TrainingSummary["rows"][number];
+  const columns: Column<Row>[] = [
+    { id: "course", header: t("tr.course"), width: 220, locked: true, sort: (r) => name(r.course), cell: (r) => name(r.course) },
+    { id: "region", header: t("sum.region"), width: 180, sort: (r) => name(r.region), cell: (r) => name(r.region) },
+    ...STATUSES.map((s): Column<Row> => ({ id: s, header: t(`tstatus.${s}` as Key), width: 120, align: "right", sort: (r) => r.counts[s] ?? 0, cell: (r) => r.counts[s] ?? 0 })),
+    { id: "total", header: t("dash.total"), width: 100, align: "right", sort: (r) => r.total, cell: (r) => <b>{r.total}</b> },
+  ];
   return (
     <>
       <div className="grid">
@@ -161,24 +167,8 @@ function SummaryTab() {
         <Field label={t("sum.to")}><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       </div>
       <ErrorNotice error={data.error} />
-      {data.loading && !data.data ? <Loading /> : null}
-      {data.data && data.data.rows.length === 0 && <EmptyState title={t("sum.empty")} />}
-      {data.data && data.data.rows.length > 0 && (
-        <div className="table-wrap">
-          <table>
-            <thead><tr><th>{t("tr.course")}</th><th>{t("sum.region")}</th>
-              {STATUSES.map((s) => <th key={s}>{t(`tstatus.${s}` as Key)}</th>)}<th>{t("dash.total")}</th></tr></thead>
-            <tbody>
-              {data.data.rows.map((r) => (
-                <tr key={`${r.course.id}-${r.region.id}`}>
-                  <td>{name(r.course)}</td><td>{name(r.region)}</td>
-                  {STATUSES.map((s) => <td key={s}>{r.counts[s] ?? 0}</td>)}<td>{r.total}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <DataTable id="training-summary" caption={t("tr.tab.summary")} columns={columns} rows={data.data?.rows} rowKey={(r) => `${r.course.id}-${r.region.id}`}
+                 loading={data.loading} clientPageSize={25} empty={{ icon: "cap", title: t("sum.empty") }} />
     </>
   );
 }

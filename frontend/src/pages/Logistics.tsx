@@ -570,28 +570,20 @@ function CategoriesTab() {
 function SummaryTab() {
   const { t, name } = useI18n();
   const data = useFetch<LogisticsSummary>("/logistics/summary/");
+  type Row = LogisticsSummary["rows"][number];
+  const columns: Column<Row>[] = [
+    { id: "category", header: t("log.category"), width: 220, locked: true, sort: (r) => name(r.category), cell: (r) => <>{name(r.category)}{r.category.restricted ? " *" : ""}</> },
+    { id: "region", header: t("sum.region"), width: 180, sort: (r) => name(r.region), cell: (r) => name(r.region) },
+    { id: "lines", header: t("lsum.lines"), width: 110, align: "right", sort: (r) => r.stock_lines, cell: (r) => r.stock_lines },
+    { id: "quantity", header: t("lsum.quantity"), width: 120, align: "right", sort: (r) => r.quantity, cell: (r) => r.quantity.toLocaleString() },
+    { id: "below", header: t("lsum.below"), width: 140, align: "right", sort: (r) => r.below_reorder, cell: (r) => (r.below_reorder > 0 ? <Chip tone="warn">{r.below_reorder}</Chip> : 0) },
+    { id: "assets", header: t("lsum.assets"), width: 260, cell: (r) => Object.entries(r.assets).map(([k, v]) => `${t(`astatus.${k}` as Key)}: ${v}`).join(", ") || "-" },
+  ];
   return (
     <>
       <ErrorNotice error={data.error} />
-      {data.loading && !data.data ? <Loading /> : null}
-      {data.data && data.data.rows.length === 0 && <EmptyState title={t("log.noItems")} />}
-      {data.data && data.data.rows.length > 0 && (
-        <div className="table-wrap">
-          <table>
-            <thead><tr><th>{t("log.category")}</th><th>{t("sum.region")}</th><th>{t("lsum.lines")}</th>
-              <th>{t("lsum.quantity")}</th><th>{t("lsum.below")}</th><th>{t("lsum.assets")}</th></tr></thead>
-            <tbody>
-              {data.data.rows.map((r) => (
-                <tr key={`${r.category.id}-${r.region.id}`}>
-                  <td>{name(r.category)}{r.category.restricted ? " *" : ""}</td><td>{name(r.region)}</td>
-                  <td>{r.stock_lines}</td><td>{r.quantity}</td><td>{r.below_reorder}</td>
-                  <td>{Object.entries(r.assets).map(([k, v]) => `${t(`astatus.${k}` as Key)}: ${v}`).join(", ") || "-"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <DataTable id="logistics-summary" caption={t("lsum.quantity")} columns={columns} rows={data.data?.rows} rowKey={(r) => `${r.category.id}-${r.region.id}`}
+                 loading={data.loading} clientPageSize={25} empty={{ icon: "box", title: t("log.noItems") }} />
     </>
   );
 }

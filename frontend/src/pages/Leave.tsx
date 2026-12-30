@@ -199,7 +199,7 @@ function Roster() {
         {!unit && <p className="muted">{t("lv.roster.pick")}</p>}
         {unit && data.data && data.data.people.length === 0 && <p className="muted">{t("lv.roster.nobody")}</p>}
         {unit && data.data && data.data.people.length > 0 && (
-          <div style={{ overflowX: "auto" }}>
+          <div className="table-wrap roster">
             <table>
               <thead><tr><th>{t("lv.roster.person")}</th>{days.map((d) => <th key={d}>{head(d)}</th>)}</tr></thead>
               <tbody>

@@ -5,6 +5,7 @@ import { ErrorNotice, Field, Loading, Notice, PageHeader } from "../components/u
 import { UnitPicker } from "../components/UnitPicker";
 import { useI18n } from "../i18n";
 import { formatDateTime } from "../lib/format";
+import { askConfirm } from "../components/AskDialog";
 
 interface Person { id: string; full_name: string; username: string }
 interface Sched {
@@ -88,8 +89,8 @@ export function Schedules() {
   }
 
   async function act(id: string, what: "toggle" | "test" | "all" | "delete", x: Sched) {
-    if (what === "delete" && !window.confirm(s.confirmDel)) return;
-    if (what === "all" && !window.confirm(s.confirmSend)) return;
+    if (what === "delete" && !(await askConfirm(s.confirmDel, { danger: true }))) return;
+    if (what === "all" && !(await askConfirm(s.confirmSend))) return;
     setBusy(id); setErr(null); setMsg("");
     try {
       if (what === "toggle") await api(`/schedules/${id}/`, { method: "PATCH", body: { version: x.version, enabled: !x.enabled } });

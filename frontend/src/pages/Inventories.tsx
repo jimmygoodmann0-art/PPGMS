@@ -5,6 +5,7 @@ import { useAuth } from "../auth/AuthContext";
 import { UnitPicker } from "../components/UnitPicker";
 import { Chip, ErrorNotice, Field, formatDate, Loading, Notice } from "../components/ui";
 import { useI18n } from "../i18n";
+import { ask, askConfirm, askText } from "../components/AskDialog";
 
 interface Progress { pending: number; verified: number; missing: number; mismatch: number; unlisted: number; total: number }
 interface Count {
@@ -26,6 +27,7 @@ const L = {
     explain: "Explain", addFound: "Add an item found that is not on the list", askFound: "Serial number of the item found:", submit: "Submit the count", sign: "Sign off", cancel: "Cancel the count",
     confirmSubmit: "Submit this count? You cannot change the checks afterwards.", confirmSign: "Sign off this count?", confirmCancel: "Cancel this count?", signNote: "Sign-off note (optional):",
     holder: "Expected with", serial: "Serial", type: "Item", result: "Result", needSign: "A different person must sign this off.", signedBy: "Signed off by",
+    record: "Record", registerSays: "The register says", sameSerial: "That is the serial number in the register. Use Verified instead.",
   },
   so: {
     title: "Tirinta hubka", note: "Tiris jireed ah oo hubka lambarka taxan leh ee cutubku haysto. Qof ayaa lambar kasta ku hubiya diiwaanka, qof kale ayaa saxiixaya, shaqo kasta oo la waayay ama is-ma-laha waa in la sharaxaa marka hore. Tiristu ma beddesho diiwaanka hubka.",
@@ -36,6 +38,7 @@ const L = {
     explain: "Sharax", addFound: "Ku dar shay la helay oo aan liiska ku jirin", askFound: "Lambarka shayga la helay:", submit: "Gudbi tirinta", sign: "Saxiix", cancel: "Jooji tirinta",
     confirmSubmit: "Ma gudbisaa tirintan? Kadib hubinta lama beddeli karo.", confirmSign: "Ma saxiixaysaa tirintan?", confirmCancel: "Ma joojisaa tirintan?", signNote: "Qoraalka saxiixa (ikhtiyaari):",
     holder: "Waxaa la filayay inuu la jiro", serial: "Lambar", type: "Shay", result: "Natiijo", needSign: "Qof kale ayaa waa inuu saxiixaa.", signedBy: "Waxaa saxiixay",
+    record: "Diiwaangeli", registerSays: "Diiwaanku wuxuu leeyahay", sameSerial: "Kani waa lambarka taxan ee diiwaanka ku jira. Isticmaal La xaqiijiyay.",
   },
 };
 type S = typeof L.en;
@@ -80,24 +83,39 @@ function Detail({ id, s, onBack }: { id: string; s: S; onBack: () => void }) {
     setError(null);
     try { await api(`/inventories/${id}/${path}/`, { method: "POST", body }); data.reload(); } catch (err) { setError(err); }
   }
-  function check(line: Line, result: string) {
+  async function check(line: Line, result: string) {
     const body: Record<string, unknown> = { line: line.id, result };
-    if (result === "mismatch") {
-      const serial = window.prompt(s.askSerial);
-      if (!serial) return;
-      body.observed_identifier = serial.trim();
+    if (result !== "verified") {
+      const mismatch = result === "mismatch";
+      const a = await ask({
+        title: mismatch ? s.mismatch : s.missing, message: `${s.registerSays}: ${line.expected_identifier}`, confirm: s.record,
+        fields: [
+          ...(mismatch ? [{ name: "serial", label: s.askSerial, required: true, maxLength: 64 }] : []),
+          { name: "note", label: s.askNote, multiline: true, maxLength: 300 },
+        ],
+        validate: (v) => (mismatch && v.serial.toLowerCase() === line.expected_identifier.toLowerCase() ? s.sameSerial : undefined),
+      });
+      if (!a) return;
+      if (mismatch) body.observed_identifier = a.serial;
+      if (a.note) body.note = a.note;
     }
-    if (result !== "verified") { const note = window.prompt(s.askNote); if (note) body.note = note; }
     void post("check", body);
   }
-  function explain(line: Line) {
-    const note = window.prompt(s.askNote, line.note);
-    if (note !== null) void post("annotate", { line: line.id, note });
+  async function explain(line: Line) {
+    const a = await ask({ title: s.explain, message: line.expected_identifier || line.observed_identifier, confirm: s.record,
+      fields: [{ name: "note", label: s.askNote, initial: line.note, multiline: true, maxLength: 300 }] });
+    if (a) void post("annotate", { line: line.id, note: a.note });
   }
-  function found() {
-    const serial = window.prompt(s.askFound);
-    if (serial) void post("found", { identifier: serial.trim() });
+  async function found() {
+    const serial = await askText(s.askFound, { title: s.addFound, confirm: s.record, field: { maxLength: 64 } });
+    if (serial) void post("found", { identifier: serial });
   }
+  async function submitCount() { if (await askConfirm(s.submit, { message: s.confirmSubmit, confirm: s.submit })) void post("submit", {}); }
+  async function signCount() {
+    const a = await ask({ title: s.confirmSign, confirm: s.sign, fields: [{ name: "note", label: s.signNote, maxLength: 300 }] });
+    if (a) void post("sign", { note: a.note });
+  }
+  async function cancelCount() { if (await askConfirm(s.confirmCancel, { confirm: s.cancel, danger: true })) void post("cancel", {}); }
 
   if (data.loading && !c) return <Loading />;
   if (!c) return <ErrorNotice error={data.error} />;
@@ -114,10 +132,10 @@ function Detail({ id, s, onBack }: { id: string; s: S; onBack: () => void }) {
         {c.status === "submitted" && <Notice>{s.needSign}</Notice>}
         {manage && (
           <div className="row">
-            {live && <button type="button" className="secondary" onClick={found}>{s.addFound}</button>}
-            {live && <button type="button" disabled={p.pending > 0} onClick={() => { if (window.confirm(s.confirmSubmit)) void post("submit", {}); }}>{s.submit}</button>}
-            {c.status === "submitted" && <button type="button" onClick={() => { if (window.confirm(s.confirmSign)) void post("sign", { note: window.prompt(s.signNote) ?? "" }); }}>{s.sign}</button>}
-            {(live || c.status === "submitted") && <button type="button" className="secondary" onClick={() => { if (window.confirm(s.confirmCancel)) void post("cancel", {}); }}>{s.cancel}</button>}
+            {live && <button type="button" className="secondary" onClick={() => void found()}>{s.addFound}</button>}
+            {live && <button type="button" disabled={p.pending > 0} onClick={() => void submitCount()}>{s.submit}</button>}
+            {c.status === "submitted" && <button type="button" onClick={() => void signCount()}>{s.sign}</button>}
+            {(live || c.status === "submitted") && <button type="button" className="secondary" onClick={() => void cancelCount()}>{s.cancel}</button>}
           </div>
         )}
       </div>
@@ -133,13 +151,13 @@ function Detail({ id, s, onBack }: { id: string; s: S; onBack: () => void }) {
             {ln.note && <p className="muted">{ln.note}</p>}
             {manage && live && ln.result !== "unlisted" && (
               <div className="row">
-                <button type="button" className="secondary sm" onClick={() => check(ln, "verified")}>{s.verify}</button>
-                <button type="button" className="secondary sm" onClick={() => check(ln, "missing")}>{s.markMissing}</button>
-                <button type="button" className="secondary sm" onClick={() => check(ln, "mismatch")}>{s.markMismatch}</button>
+                <button type="button" className="secondary sm" onClick={() => void check(ln, "verified")}>{s.verify}</button>
+                <button type="button" className="secondary sm" onClick={() => void check(ln, "missing")}>{s.markMissing}</button>
+                <button type="button" className="secondary sm" onClick={() => void check(ln, "mismatch")}>{s.markMismatch}</button>
               </div>
             )}
             {manage && (live || c.status === "submitted") && ln.result !== "verified" && ln.result !== "pending" && (
-              <button type="button" className="secondary sm" onClick={() => explain(ln)}>{s.explain}</button>
+              <button type="button" className="secondary sm" onClick={() => void explain(ln)}>{s.explain}</button>
             )}
           </li>
         ))}

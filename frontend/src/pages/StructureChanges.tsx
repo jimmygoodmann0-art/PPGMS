@@ -5,6 +5,7 @@ import { useFetch } from "../api/useFetch";
 import { useAuth } from "../auth/AuthContext";
 import { Chip, ErrorNotice, Field, formatDate, Loading, Notice, Pager, EmptyState } from "../components/ui";
 import { useI18n, type Key } from "../i18n";
+import { askConfirm } from "../components/AskDialog";
 
 interface Row {
   code: string; isNew: boolean; name_en: string; name_so: string; tier: string; parent_type: string;
@@ -141,7 +142,7 @@ function Card({ c, onChanged }: { c: StructureChange; onChanged: () => void }) {
         {c.status === "draft" && (mine || can("system.full_access")) && can("org.structure_propose") && <button onClick={() => void post("submit")} disabled={problems.length > 0}>{t("sc.submit")}</button>}
         {c.status === "submitted" && can("org.structure_approve") && (!mine || can("system.full_access")) && (
           <>
-            <button onClick={() => { if (window.confirm(t("sc.confirmApprove"))) void post("approve"); }}>{t("sc.approve")}</button>
+            <button onClick={async () => { if (await askConfirm(t("sc.approve"), { message: t("sc.confirmApprove"), confirm: t("sc.approve") })) void post("approve"); }}>{t("sc.approve")}</button>
             <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("sc.rejectReason")} aria-label={t("sc.rejectReason")} maxLength={500} />
             <button className="secondary" onClick={() => void post("reject", { note: reason })}>{t("sc.reject")}</button>
           </>

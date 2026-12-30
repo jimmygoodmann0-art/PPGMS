@@ -7,6 +7,7 @@ import { Chip, ErrorNotice, Field, PageHeader } from "../components/ui";
 import { DataTable, type Column } from "../components/DataTable";
 import { useI18n } from "../i18n";
 import { formatMoney } from "../lib/format";
+import { askText } from "../components/AskDialog";
 
 interface VehicleB { id: string; vehicle_id: string; plate: string; make: string; model: string }
 interface PersonB { full_name: string; service_number: string | null }
@@ -45,9 +46,16 @@ export function VehicleLog() {
     setError(null);
     try { await api(path, { method: "POST", body }); reload(); } catch (e) { setError(e); }
   }
-  const endTrip = (x: Trip) => { const v = window.prompt(t("vlog.endOdo")); if (v) void act(`/vehicle-log/trips/${x.id}/end/`, { version: x.version, end_odometer: v }); };
-  const voidRow = (kind: "trips" | "fuel", x: { id: string; version: number }) => {
-    const reason = window.prompt(t("vlog.voidReason")); if (reason) void act(`/vehicle-log/${kind}/${x.id}/void/`, { version: x.version, reason });
+  const endTrip = async (x: Trip) => {
+    const v = await askText(t("vlog.endOdo"), {
+      title: t("vlog.endTrip"), message: `${label(x.vehicle)}. ${t("vlog.startedAt", { n: x.start_odometer })}`, confirm: t("vlog.endTrip"),
+      field: { inputMode: "numeric", maxLength: 9 },
+      validate: (a) => (/^\d+$/.test(a.value) && Number(a.value) >= x.start_odometer ? undefined : t("vlog.odoLow", { n: x.start_odometer })),
+    });
+    if (v) void act(`/vehicle-log/trips/${x.id}/end/`, { version: x.version, end_odometer: v });
+  };
+  const voidRow = async (kind: "trips" | "fuel", x: { id: string; version: number }) => {
+    const reason = await askText(t("vlog.voidReason"), { confirm: t("vlog.void"), danger: true }); if (reason) void act(`/vehicle-log/${kind}/${x.id}/void/`, { version: x.version, reason });
   };
 
   const tripCols: Column<Trip>[] = [
@@ -60,8 +68,8 @@ export function VehicleLog() {
     { id: "km", header: t("vlog.km"), align: "right", cell: (x) => x.distance_km ?? "—", sort: (x) => x.distance_km },
     { id: "state", header: t("vlog.state"), cell: (x) => <Chip tone={x.state === "open" ? "draft" : x.state === "void" ? "bad" : "approved"}>{t(`vlog.state.${x.state}` as never)}</Chip> },
     { id: "actions", header: "", cell: (x) => canEdit && x.state !== "void" ? (
-      <span>{x.state === "open" && <button type="button" className="secondary" onClick={() => endTrip(x)}>{t("vlog.endTrip")}</button>}{" "}
-        <button type="button" className="secondary" onClick={() => voidRow("trips", x)}>{t("vlog.void")}</button></span>) : null },
+      <span>{x.state === "open" && <button type="button" className="secondary" onClick={() => void endTrip(x)}>{t("vlog.endTrip")}</button>}{" "}
+        <button type="button" className="secondary" onClick={() => void voidRow("trips", x)}>{t("vlog.void")}</button></span>) : null },
   ];
   const fuelCols: Column<Fuel>[] = [
     { id: "date", header: t("vlog.date"), cell: (x) => x.filled_on, sort: (x) => x.filled_on },
@@ -72,7 +80,7 @@ export function VehicleLog() {
     ...(fuel.data?.results.some((x) => x.cost !== undefined) ? [{ id: "cost", header: t("vlog.cost"), align: "right" as const, cell: (x: Fuel) => (x.cost ? formatMoney(x.cost, x.currency) : "—") }] : []),
     { id: "station", header: t("vlog.station"), cell: (x) => x.station || "—" },
     { id: "state", header: t("vlog.state"), cell: (x) => (x.void ? <Chip tone="bad">{t("vlog.state.void")}</Chip> : null) },
-    { id: "actions", header: "", cell: (x) => canEdit && !x.void ? <button type="button" className="secondary" onClick={() => voidRow("fuel", x)}>{t("vlog.void")}</button> : null },
+    { id: "actions", header: "", cell: (x) => canEdit && !x.void ? <button type="button" className="secondary" onClick={() => void voidRow("fuel", x)}>{t("vlog.void")}</button> : null },
   ];
 
   async function submit(e: FormEvent<HTMLFormElement>) {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api/client";
 import { useFetch } from "../api/useFetch";
 import { Chip, ErrorNotice, Field, Loading, Notice, PageHeader } from "../components/ui";
@@ -12,6 +12,7 @@ interface Person {
   attendance: { status: Mark } | null; leave: Named | null;
 }
 type Mark = "present" | "absent" | "on_leave";
+const TONE: Record<Mark, "ok" | "bad" | "warn"> = { present: "ok", absent: "bad", on_leave: "warn" };
 
 /* Roll calls saved while there is no signal wait on this phone, per signed-in user, and are sent when the signal returns.
  * Only ids, status and reason codes are stored: no names. */
@@ -35,6 +36,9 @@ export function RollCall() {
   const [people, setPeople] = useState<Person[] | null>(null);
   const [marks, setMarks] = useState<Record<string, { status: Mark; reason: string }>>({});
   const [busy, setBusy] = useState(false);
+  const [find, setFind] = useState("");
+  const [onlyExceptions, setOnlyExceptions] = useState(false);
+  const rows = useRef(new Map<string, HTMLLIElement>());
   const [msg, setMsg] = useState<{ kind: "error" | "info"; text: string } | null>(null);
   const reasons = useFetch<{ results: (Named & { requires_document: boolean })[] }>("/attendance/reasons/");
   const label = (x: Named) => (lang === "so" ? x.name_so || x.name_en : x.name_en);
@@ -42,7 +46,7 @@ export function RollCall() {
   const day = mine.data?.date ?? "";
 
   async function load(id: string) {
-    setPeople(null); setMarks({});
+    setPeople(null); setMarks({}); setFind(""); setOnlyExceptions(false);
     try {
       const r = await api<{ results: Person[] }>(`/attendance/roll/?org_unit=${id}&date=${day}`);
       setPeople(r.results);
@@ -75,10 +79,27 @@ export function RollCall() {
   }, [queueKey, chosen]);
   const waiting = queued.some((q) => q.org_unit === chosen && q.date === day);
 
-  const open = (people ?? []).filter((p) => !p.attendance);
+  const all = people ?? [];
+  const open = all.filter((p) => !p.attendance);
   const markOf = (p: Person) => marks[p.id] ?? { status: (p.leave ? "on_leave" : "present") as Mark, reason: "" };
+  /** What the list shows for a person: the saved record, or the mark chosen so far. */
+  const statusOf = (p: Person): Mark => p.attendance?.status ?? markOf(p).status;
   const count = (s: Mark) => open.filter((p) => markOf(p).status === s).length;
-  const missingReason = open.some((p) => markOf(p).status === "absent" && !markOf(p).reason);
+  const tally = (s: Mark) => all.filter((p) => statusOf(p) === s).length;
+  const missing = open.filter((p) => markOf(p).status === "absent" && !markOf(p).reason);
+  const needle = find.trim().toLowerCase();
+  const shown = all.filter((p) => (!onlyExceptions || statusOf(p) !== "present")
+    && (!needle || p.full_name.toLowerCase().includes(needle) || (p.service_number ?? "").toLowerCase().includes(needle)));
+
+  /** Brings a person into view, clearing whatever filter hides them, and puts the cursor on their reason. */
+  function goTo(p: Person) {
+    setFind(""); setOnlyExceptions(false);
+    requestAnimationFrame(() => {
+      const row = rows.current.get(p.id);
+      row?.scrollIntoView({ block: "center" });
+      row?.querySelector("select")?.focus({ preventScroll: true });
+    });
+  }
 
   async function save() {
     setBusy(true); setMsg(null);
@@ -113,24 +134,43 @@ export function RollCall() {
       )}
       {chosen && people === null && <Loading />}
       {open.length > 0 && <p className="muted">{t("roll.hint")}</p>}
+      {all.length > 0 && (
+        <>
+          <div className="roll-counts">
+            <Chip tone="ok">{t("roll.present")} {tally("present")}</Chip>
+            <Chip tone="bad">{t("roll.absent")} {tally("absent")}</Chip>
+            <Chip tone="warn">{t("roll.on_leave")} {tally("on_leave")}</Chip>
+          </div>
+          <div className="roll-tools">
+            <input type="search" value={find} placeholder={t("roll.find")} aria-label={t("roll.find")} onChange={(e) => setFind(e.target.value)} />
+            <label className="check">
+              <input type="checkbox" checked={onlyExceptions} onChange={(e) => setOnlyExceptions(e.target.checked)} />
+              <span>{t("roll.onlyExceptions")}</span>
+            </label>
+          </div>
+          {shown.length < all.length && <p className="muted" role="status">{t("roll.showing", { n: shown.length, total: all.length })}</p>}
+        </>
+      )}
       <ul className="list">
-        {(people ?? []).map((p) => {
+        {shown.map((p) => {
           const m = markOf(p);
           const done = p.attendance?.status;
           return (
-            <li key={p.id} className="item">
+            <li key={p.id} className={`item roll-row ${TONE[statusOf(p)]}`}
+                ref={(el) => { if (el) rows.current.set(p.id, el); else rows.current.delete(p.id); }}>
               <strong>{p.full_name}</strong>
               <span className="muted"> · {p.service_number} · {label(p.rank)}</span>
-              {done ? <div><Chip tone={done === "absent" ? "bad" : "approved"}>{t(`roll.${done}`)}</Chip></div> : (
-                <div className="row" style={{ gap: 8, flexWrap: "wrap", marginTop: 6 }}>
+              {done ? <div><Chip tone={TONE[done]}>{t(`roll.${done}`)}</Chip></div> : (
+                <div className="mark-row">
                   {(["present", "absent", "on_leave"] as Mark[]).map((s) => (
-                    <button key={s} type="button" aria-pressed={m.status === s} style={{ minHeight: 44, fontWeight: m.status === s ? 700 : 400,
-                      outline: m.status === s ? "3px solid currentColor" : "none" }} onClick={() => setMarks({ ...marks, [p.id]: { status: s, reason: m.reason } })}>
+                    <button key={s} type="button" className={`mark ${TONE[s]}`} aria-pressed={m.status === s}
+                            onClick={() => setMarks({ ...marks, [p.id]: { status: s, reason: m.reason } })}>
                       {m.status === s ? "\u2713 " : ""}{t(`roll.${s}`)}
                     </button>
                   ))}
                   {m.status === "absent" && (
-                    <select aria-label={t("roll.reason")} value={m.reason} onChange={(e) => setMarks({ ...marks, [p.id]: { status: "absent", reason: e.target.value } })}>
+                    <select aria-label={`${t("roll.reason")}: ${p.full_name}`} aria-invalid={!m.reason} value={m.reason}
+                            onChange={(e) => setMarks({ ...marks, [p.id]: { status: "absent", reason: e.target.value } })}>
                       <option value="">{t("roll.reason")}</option>
                       {reasons.data?.results.filter((r) => !r.requires_document).map((r) => <option key={r.code} value={r.code}>{label(r)}</option>)}
                     </select>
@@ -141,11 +181,18 @@ export function RollCall() {
           );
         })}
       </ul>
-      {people && people.length > 0 && open.length === 0 && <Notice kind="info">{t("roll.done")}</Notice>}
+      {all.length > 0 && open.length === 0 && <Notice kind="info">{t("roll.done")}</Notice>}
       {open.length > 0 && !waiting && (
-        <button type="button" onClick={save} disabled={busy || missingReason} style={{ width: "100%", minHeight: 52, position: "sticky", bottom: 8 }}>
-          {t("roll.save", { p: count("present"), a: count("absent"), l: count("on_leave") })}
-        </button>
+        <div className="roll-save">
+          {missing.length > 0 && (
+            <button type="button" className="roll-missing" onClick={() => goTo(missing[0])}>
+              {t("roll.needReason", { n: missing.length, names: missing[0].full_name + (missing.length > 1 ? " …" : "") })}
+            </button>
+          )}
+          <button type="button" onClick={() => void save()} disabled={busy || missing.length > 0}>
+            {t("roll.save", { p: count("present"), a: count("absent"), l: count("on_leave") })}
+          </button>
+        </div>
       )}
     </section>
   );

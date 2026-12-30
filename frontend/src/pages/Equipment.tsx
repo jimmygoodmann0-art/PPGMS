@@ -9,6 +9,7 @@ import { DataTable, type Column } from "../components/DataTable";
 import { FilterBar } from "../components/FilterBar";
 import { Icon } from "../components/Icon";
 import { useI18n, type Key } from "../i18n";
+import { askText } from "../components/AskDialog";
 
 interface Named { code: string; name_en: string; name_so: string }
 interface Classification extends Named { id: string }
@@ -237,7 +238,7 @@ export function EquipmentDetail() {
           <figure key={p.id} className="flush maxw-240">
             <img alt={p.caption || x.name} src={`/api/v1/equipment/${x.id}/photos/${p.id}/image/`} style={{ width: "100%", borderRadius: 6 }} loading="lazy" />
             <figcaption className="muted">{p.caption}</figcaption>
-            {x.capabilities.manage && <button type="button" className="secondary" disabled={busy} onClick={() => { const reason = window.prompt(t("eq.reason")); if (reason) void run(async () => { await api(`/equipment/${x.id}/photos/${p.id}/withdraw/`, { method: "POST", body: { reason } }); d.reload(); }); }}>{t("eq.withdraw")}</button>}
+            {x.capabilities.manage && <button type="button" className="secondary" disabled={busy} onClick={async () => { const reason = await askText(t("eq.reason"), { title: t("eq.withdraw"), confirm: t("eq.withdraw"), danger: true }); if (reason) void run(async () => { await api(`/equipment/${x.id}/photos/${p.id}/withdraw/`, { method: "POST", body: { reason } }); d.reload(); }); }}>{t("eq.withdraw")}</button>}
           </figure>
         ))}
       </div>

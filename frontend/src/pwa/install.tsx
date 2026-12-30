@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "../components/Icon";
 import { useI18n } from "../i18n";
+import { askConfirm } from "../components/AskDialog";
 
 // "Install app" support. The browser fires `beforeinstallprompt` once the app qualifies; we keep the event
 // (imported from main.tsx so the listener exists before React mounts) and let the user trigger it from a button.
@@ -58,7 +59,7 @@ export function InstallButton({ className = "icon-btn", showLabel = false }: { c
       return;
     }
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    window.alert(t(ios ? "pwa.ios" : window.isSecureContext ? "pwa.manual" : "pwa.https"));
+    await askConfirm(t("pwa.install"), { message: t(ios ? "pwa.ios" : window.isSecureContext ? "pwa.manual" : "pwa.https"), notice: true });
   }
 
   return (

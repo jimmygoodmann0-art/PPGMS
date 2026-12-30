@@ -4,9 +4,10 @@ import { api } from "../api/client";
 import { useFetch } from "../api/useFetch";
 import { useAuth } from "../auth/AuthContext";
 import type { CredentialDoc } from "../components/CredentialSheet";
-import { Chip, ErrorNotice, Field, Loading, PageHeader } from "../components/ui";
+import { Chip, ErrorNotice, Field, PageHeader } from "../components/ui";
 import { UnitPicker } from "../components/UnitPicker";
 import { useI18n } from "../i18n";
+import { DataTable, type Column } from "../components/DataTable";
 
 interface Row { id: string; kind: "id_card" | "letter"; reference: string; state: string; title: string | null; issued_at: string; expires_on: string | null; unit: { id: string; name_en: string; name_so: string } }
 
@@ -47,6 +48,14 @@ export function Credentials() {
   const [err, setErr] = useState<unknown>(null);
   const stateLabel = (st: string): string => (st === "valid" ? s.valid : st === "revoked" ? s.revoked : st === "expired" ? s.expired : s.not_serving);
 
+  const columns: Column<Row>[] = [
+    { id: "what", header: s.what, width: 240, locked: true, sort: (r) => r.title, cell: (r) => <Link to={`/credentials/${r.id}`}>{r.title || r.reference}</Link> },
+    { id: "kind", header: s.kind, width: 130, sort: (r) => r.kind, cell: (r) => (r.kind === "id_card" ? s.card : s.letter) },
+    { id: "ref", header: s.ref, width: 200, sort: (r) => r.reference, cell: (r) => <code>{r.reference}</code> },
+    { id: "date", header: s.date, width: 120, sort: (r) => r.issued_at, cell: (r) => r.issued_at.slice(0, 10) },
+    { id: "status", header: s.status, width: 160, sort: (r) => r.state, cell: (r) => <Chip tone={tone(r.state)}>{stateLabel(r.state)}</Chip> },
+  ];
+
   async function create(e: FormEvent) {
     e.preventDefault();
     setBusy(true); setErr(null);
@@ -85,25 +94,8 @@ export function Credentials() {
           </label>
         </div>
         <ErrorNotice error={list.error} />
-        {list.loading && !list.data ? <Loading /> : (list.data?.results.length ?? 0) === 0 ? <p className="muted">{s.none}</p> : (
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>{s.kind}</th><th>{s.what}</th><th>{s.ref}</th><th>{s.date}</th><th>{s.status}</th><th /></tr></thead>
-              <tbody>
-                {list.data?.results.map((r) => (
-                  <tr key={r.id}>
-                    <td>{r.kind === "id_card" ? s.card : s.letter}</td>
-                    <td>{r.title}</td>
-                    <td><code>{r.reference}</code></td>
-                    <td>{r.issued_at.slice(0, 10)}</td>
-                    <td><Chip tone={tone(r.state)}>{stateLabel(r.state)}</Chip></td>
-                    <td><Link to={`/credentials/${r.id}`}>{s.open}</Link></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <DataTable id="credentials" caption={s.issued} columns={columns} rows={list.data?.results} rowKey={(r) => r.id} loading={list.loading} clientPageSize={25}
+                   filtered={!!kind} onReset={() => setKind("")} empty={{ icon: "idCard", title: s.none }} />
       </section>
     </>
   );
