@@ -1168,3 +1168,4 @@ button.mark.warn[aria-pressed="true"] { --btn-bg: #855800; --btn-bd: #855800; --
 }
 
 .avatar { border-radius: 50%; object-fit: cover; }
+@media print { :root { color-scheme: light !important; } } /* in dark mode the browser would otherwise print the page margins black */
