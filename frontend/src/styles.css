@@ -1105,18 +1105,19 @@ button.mark.warn[aria-pressed="true"] { --btn-bg: #855800; --btn-bd: #855800; --
 .idsheet { display: flex; flex-wrap: wrap; gap: 6mm; }
 .idcard { position: relative; box-sizing: border-box; width: 85.6mm; height: 54mm; flex: none; overflow: hidden; display: flex; flex-direction: column; border-radius: 3.2mm; background: #fff;
   outline: .2mm solid #9FB0A5; font-size: 2.7mm; line-height: 1.25; }
-.idhead { display: flex; align-items: center; gap: 2.5mm; height: 13.5mm; flex: none; padding: 0 3.5mm; background: var(--doc-green); color: #fff; border-bottom: 1.2mm solid var(--doc-red); }
-.idhead img { width: 10.5mm; height: 10.5mm; flex: none; border-radius: 50%; background: #fff; }
-.idhead b { display: block; font-size: 3.5mm; line-height: 1.2; }
+.idhead { display: flex; align-items: center; gap: 2.5mm; height: 12mm; flex: none; padding: 0 3.5mm; background: var(--doc-green); color: #fff; border-bottom: 1.2mm solid var(--doc-red); }
+.idhead img { width: 10mm; height: 10mm; flex: none; border-radius: 50%; background: #fff; }
+.idhead b { display: block; font-size: 3.2mm; line-height: 1.2; }
 .idhead span { display: block; margin-top: .4mm; font-size: 2.3mm; letter-spacing: .04em; color: var(--doc-gold); }
-.idbody { flex: 1; min-height: 0; display: flex; gap: 3.5mm; padding: 2.6mm 3.5mm 1.5mm; }
-.idphoto { width: 22mm; height: 28mm; flex: none; object-fit: cover; border: .3mm solid var(--doc-green); border-radius: 1mm; background: #E6EFE8; }
-.idbody dl { flex: 1; min-width: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1.3mm 2mm; align-content: start; }
+.idbody { flex: 1; min-height: 0; display: flex; gap: 3.5mm; padding: 2mm 3.5mm 1mm; }
+.idphoto { width: 22mm; height: 27.5mm; flex: none; object-fit: cover; border: .3mm solid var(--doc-green); border-radius: 1mm; background: #E6EFE8; }
+.idbody dl { flex: 1; min-width: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .9mm 2mm; align-content: start; }
 .idbody dl > div { min-width: 0; }
 .idbody dl > div:nth-child(1), .idbody dl > div:nth-child(4) { grid-column: 1 / -1; }
-.idbody dt { font-size: 2mm; line-height: 1.2; color: var(--doc-grey); }
-.idbody dd { margin: 0; font-weight: 700; font-size: 2.8mm; line-height: 1.2; overflow-wrap: anywhere; }
-.idbody dd.idname { font-size: 3.9mm; color: var(--doc-green); }
+.idbody dt { font-size: 1.9mm; line-height: 1.15; color: var(--doc-grey); }
+.idbody dd { margin: 0; font-weight: 700; font-size: 2.45mm; line-height: 1.15; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } /* two lines at most, so the last line of the card can never be pushed off */
+.idbody dd.idname { font-size: 3.4mm; color: var(--doc-green); }
 .idfoot { flex: none; padding: 1.1mm 3.5mm; background: var(--doc-gold); color: #2B2100; font-size: 2.5mm; font-weight: 700; letter-spacing: .05em; }
 .idback { border-top: 3mm solid var(--doc-green); }
 .idqr { flex: 1; min-height: 0; display: flex; align-items: center; gap: 3.5mm; padding: 2mm 3.5mm 0; }
@@ -1130,7 +1131,7 @@ button.mark.warn[aria-pressed="true"] { --btn-bg: #855800; --btn-bd: #855800; --
 .idsign span { display: block; width: 45mm; border-top: .3mm solid var(--doc-ink); }
 .idsign small { font-size: 2.1mm; color: var(--doc-grey); }
 .idvoid { position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-18deg); padding: 1mm 4mm; border: .8mm solid var(--doc-red); border-radius: 1.5mm;
-  background: rgba(255,255,255,.9); color: var(--doc-red); font-size: 6.5mm; font-weight: 800; line-height: 1.1; text-align: center; }
+  background: rgba(255,255,255,.9); color: var(--doc-red); font-size: 5mm; font-weight: 800; line-height: 1.2; white-space: nowrap; }
 
 .letter { position: relative; box-sizing: border-box; display: flex; flex-direction: column; width: 100%; max-width: 210mm; min-height: 270mm; padding: clamp(5mm, 5vw, 18mm); background: #fff;
   border: 1px solid #D3DED5; font-size: 11.5pt; line-height: 1.55; }
@@ -1152,7 +1153,7 @@ button.mark.warn[aria-pressed="true"] { --btn-bg: #855800; --btn-bd: #855800; --
 .lt-verify span { display: block; }
 .lt-verify .idurl { font-size: inherit; }
 .lt-verify code { overflow-wrap: anywhere; color: var(--doc-ink); }
-.letter > .idvoid { font-size: 26pt; }
+.letter > .idvoid { font-size: clamp(14pt, 5vw, 30pt); }
 
 @media screen and (min-width: 768px) { .idsheet { zoom: 1.45; } } /* easier to check on a computer; printing is always true size */
 @page idsheet { size: A4; margin: 15mm; }
