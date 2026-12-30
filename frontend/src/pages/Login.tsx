@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ApiError, api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import { IDLE_NOTICE_KEY } from "../components/IdleGuard";
 import { ErrorNotice, Notice } from "../components/ui";
 import { useI18n } from "../i18n";
 import { InstallButton } from "../pwa/install";
@@ -31,6 +32,8 @@ export function Login() {
     api<{ password_forgot?: boolean }>("/auth/options/").then((o) => setCanForgot(o?.password_forgot === true)).catch(() => undefined);
   }, []);
   const [error, setError] = useState<unknown>(null);
+  const [idledOut] = useState(() => { try { return sessionStorage.getItem(IDLE_NOTICE_KEY) === "1"; } catch { return false; } });
+  useEffect(() => { try { sessionStorage.removeItem(IDLE_NOTICE_KEY); } catch { /* shown once */ } }, []);
   const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {
@@ -83,6 +86,7 @@ export function Login() {
             <p className="lp-welcome-sub">{t("login.welcomeSub")}</p>
             <img className="lp-avatar" src="/avatar-default.png" alt="" aria-hidden="true" width={80} height={80} />
 
+            {idledOut && !error && !offline && <Notice>{t("idle.signedOut")}</Notice>}
             {offline && !error && <Notice kind="error">{t("err.network")}</Notice>}
             <ErrorNotice error={error} />
 

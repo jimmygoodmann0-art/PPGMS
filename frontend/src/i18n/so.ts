@@ -2785,6 +2785,7 @@ export const so: Record<keyof typeof en, string> = {
   "idle.title": "Weli ma jirtaa?",
   "idle.body": "Waa laguu saari doonaa {time} gudaheed sababtoo ah wax shaqo ah lama qaban. Wixii aan la kaydin way luminayaan.",
   "idle.stay": "Ku sii jir",
+  "idle.signedOut": "Waa lagaa saaray sababtoo ah wax shaqo ah lama qaban. Mar kale gal si aad u sii wadato.",
   "idle.absolute": "Galitaankan wuxuu dhamaanayaa {time} gudaheed. Keydi shaqadaada, kadibna mar kale gal si aad u sii wadato.",
   "backup.heading": "Koodhadhka kaydka",
   "backup.title": "Koodhadhkaaga kaydka",
