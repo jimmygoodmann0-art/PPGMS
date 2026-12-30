@@ -22,17 +22,24 @@ wake() {
   done
 }
 
+# Workflow logs can be read by others (by anyone, if the repository is public), so names, numbers and message texts are never printed:
+# only how many deliveries ended in each state, and the reason for any that failed.
+summary() {
+  grep -oE '"status": *"[a-z_]+"' "$OUT" | grep -oE '[a-z_]+"$' | tr -d '"' | sort | uniq -c | sed 's/^ */deliveries: /' || true
+  grep -oE '"status": *"failed", *"detail": *"[^"]*"' "$OUT" | sed -E 's/^.*"detail": *"/reason: /; s/"$//; s/[0-9]{5,}/***/g' | sort | uniq -c || true
+}
+
 for attempt in $(seq 1 "$ATTEMPTS"); do
   wake || exit 1
   code=$(curl -sS -m 180 -o "$OUT" -w '%{http_code}' -X POST -H "X-Cron-Token: $TOKEN" -H "Content-Type: application/json" \
          -d "{\"session\":\"$SESSION\",\"dry_run\":$DRY}" "$URL/api/v1/internal/attendance-reports/run/") || true
   case "$code" in
     200)
-      cat "$OUT"; echo
+      summary
       problems=$(grep -oE '"problems": *[0-9]+' "$OUT" | grep -oE '[0-9]+$' || true)
       if [ -z "$problems" ]; then echo "The site's answer was not understood."; exit 1; fi
       echo "problems: $problems"; [ "$problems" -eq 0 ]; exit ;;
-    400) cat "$OUT"; echo; echo "The site refused the request."; exit 1 ;;
+    400) echo "The site refused the request: $(grep -oE '"code": *"[a-z_]+"' "$OUT" | head -1)"; exit 1 ;;
     404) echo "The site did not accept the token. PPGMS_CRON_TOKEN must be the same here and on Render."; exit 1 ;;
   esac
   echo "Attempt $attempt of $ATTEMPTS failed (answer: $code)."
