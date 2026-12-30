@@ -56,10 +56,10 @@ class PpgSeedTests(TestCase):
             got = {u.code.rsplit("-", 1)[1]: u.unit_type.code for u in OU.objects.filter(parent__code=f"PPG-HORIN-{k}", code__regex=r"-(OPS|ADMIN|FIN|SUPPLY|MED)$")}
             self.assertEqual(got, {"OPS": "URUR_HOWLGELIN", "ADMIN": "URUR_XAFIIS", "FIN": "URUR_LACAG", "SUPPLY": "URUR_SAAD",
                                    "MED": "URUR_CAAFIMAAD"})
-        self.assertEqual(set(Department.objects.values_list("code", flat=True)),
-                         {"COMMAND_ADMIN", "HR", "MEDICAL", "FINANCE", "LOGISTICS", "COMMUNICATIONS", "TRAINING",
-                          # added by organization migration 0014, before the Guard adaptation
-                          "OPERATIONS", "INVESTIGATION", "CUSTODY", "COMMUNITY"})
+        self.assertEqual(set(Department.objects.filter(active=True).values_list("code", flat=True)),
+                         {"COMMAND_ADMIN", "HR", "MEDICAL", "FINANCE", "LOGISTICS", "COMMUNICATIONS", "TRAINING", "OPERATIONS"})
+        # left over from the police version: hidden by organization migration 0018
+        self.assertEqual(set(Department.objects.filter(active=False).values_list("code", flat=True)), {"INVESTIGATION", "CUSTODY", "COMMUNITY"})
 
     def test_leadership_offices_exist_but_nobody_is_appointed(self):
         types = {t.code: t.role for t in AppointmentType.objects.filter(code__in=["TALIYE_PPG", "KU_XIGEEN_PPG"])}
