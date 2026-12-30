@@ -95,14 +95,14 @@ export function AskDialog() {
         <form onSubmit={submit} noValidate>
           <h2 id="ask-title">{opts.title}</h2>
           {opts.message && <p className="muted">{opts.message}</p>}
-          {opts.fields?.map((f) => (
-            <Field key={f.name} label={f.label}>
-              {f.multiline
-                ? <textarea rows={3} value={values[f.name] ?? ""} maxLength={f.maxLength} required={f.required} onChange={(e) => set(f.name, e.target.value)} />
-                : <input type={f.type ?? "text"} inputMode={f.inputMode} autoComplete="off" value={values[f.name] ?? ""} maxLength={f.maxLength} required={f.required}
-                         onChange={(e) => set(f.name, e.target.value)} />}
-            </Field>
-          ))}
+          {opts.fields?.map((f) => {
+            const same = f.label === opts.title; // the heading already says it: do not print it twice
+            const props = { value: values[f.name] ?? "", maxLength: f.maxLength, required: f.required, "aria-label": same ? f.label : undefined };
+            const input = f.multiline
+              ? <textarea rows={3} {...props} onChange={(e) => set(f.name, e.target.value)} />
+              : <input type={f.type ?? "text"} inputMode={f.inputMode} autoComplete="off" {...props} onChange={(e) => set(f.name, e.target.value)} />;
+            return same ? <div key={f.name} className="field">{input}</div> : <Field key={f.name} label={f.label}>{input}</Field>;
+          })}
           {problem && <Notice kind="error">{problem}</Notice>}
           <div className="ask-actions">
             {!opts.notice && <button ref={cancel} type="button" className="secondary" onClick={() => finish(null)}>{t("common.cancel")}</button>}

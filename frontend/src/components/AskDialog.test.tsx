@@ -30,7 +30,7 @@ describe("AskDialog", () => {
     const q = await begin(() => askText("Reason"));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(screen.getByRole("alert").textContent).toBe("Fill in this field first.");
-    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "  wrong unit " } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Reason" }), { target: { value: "  wrong unit " } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(await q.answer).toBe("wrong unit");
   });
