@@ -1088,3 +1088,4 @@ button.big { width: 100%; min-height: 3.5rem; font-size: 1.05rem; }
 }
 .nav-foot { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--chrome-line); }
 .sidebar .nav-signout { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.4); flex: 1 1 auto; justify-content: center; }
+@media (max-width: 479px) { button.mark { flex: 1 1 0; min-width: 0; padding: 0 .35rem; } .mark-row select { flex-basis: 100%; } } /* the three marks share one row */
