@@ -3,8 +3,10 @@ import { api } from "../api/client";
 import type { IntegrationCall, IntegrationClient, Page, Unit } from "../api/types";
 import { useFetch } from "../api/useFetch";
 import { useAuth } from "../auth/AuthContext";
-import { Chip, ErrorNotice, Field, formatDate, Loading, Notice, Pager, EmptyState } from "../components/ui";
+import { Chip, ErrorNotice, Field, formatDate, Loading, Notice, Pager } from "../components/ui";
 import { useI18n, type Key } from "../i18n";
+import { askConfirm } from "../components/AskDialog";
+import { DataTable, type Column } from "../components/DataTable";
 
 const SECTIONS = ["personnel", "reports", "logistics", "training"] as const;
 
@@ -73,22 +75,17 @@ function Calls({ id }: { id: string }) {
   const { t, lang } = useI18n();
   const [page, setPage] = useState(1);
   const calls = useFetch<Page<IntegrationCall>>(`/integrations/clients/${id}/calls/`, { page });
-  if (calls.loading && !calls.data) return <Loading />;
-  if (calls.data && calls.data.results.length === 0) return <EmptyState title={t("int.noCalls")} />;
+  const columns: Column<IntegrationCall>[] = [
+    { id: "when", header: t("int.when"), width: 180, locked: true, sort: (c) => c.at, cell: (c) => formatDate(c.at, lang) },
+    { id: "endpoint", header: t("int.endpoint"), width: 260, sort: (c) => c.endpoint, cell: (c) => <span className="mono">{c.endpoint}</span> },
+    { id: "status", header: t("int.httpStatus"), width: 120, align: "right", sort: (c) => c.status_code, cell: (c) => c.status_code },
+    { id: "outcome", header: t("int.outcome"), width: 160, sort: (c) => c.outcome, cell: (c) => c.outcome },
+  ];
   return (
     <>
       <ErrorNotice error={calls.error} />
-      <div className="table-wrap">
-        <table>
-          <thead><tr><th>{t("int.when")}</th><th>{t("int.endpoint")}</th><th>{t("int.httpStatus")}</th><th>{t("int.outcome")}</th></tr></thead>
-          <tbody>
-            {calls.data?.results.map((c) => (
-              <tr key={c.id}><td>{formatDate(c.at, lang)}</td><td className="mono">{c.endpoint}</td><td>{c.status_code}</td><td>{c.outcome}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {calls.data && <Pager page={page} count={calls.data.count} pageSize={25} onPage={setPage} />}
+      <DataTable id="integration-calls" caption={t("int.calls")} columns={columns} rows={calls.data?.results} rowKey={(c) => c.id} loading={calls.loading}
+                 empty={{ icon: "plug", title: t("int.noCalls") }} page={page} count={calls.data?.count} pageSize={25} onPage={setPage} />
     </>
   );
 }
@@ -101,12 +98,12 @@ function ClientCard({ c, enabled, onChanged, onSecret }: {
   const live = c.status === "active";
 
   async function revoke() {
-    if (!window.confirm(t("int.confirmRevoke"))) return;
+    if (!(await askConfirm(t("int.revoke"), { message: t("int.confirmRevoke"), confirm: t("int.revoke"), danger: true }))) return;
     setError(null);
     try { await api(`/integrations/clients/${c.id}/revoke/`, { method: "POST", body: {} }); onChanged(); } catch (err) { setError(err); }
   }
   async function rotate() {
-    if (!window.confirm(t("int.confirmRotate"))) return;
+    if (!(await askConfirm(t("int.rotate"), { message: t("int.confirmRotate"), confirm: t("int.rotate"), danger: true }))) return;
     setError(null);
     try {
       const r = await api<IntegrationClient>(`/integrations/clients/${c.id}/rotate/`, { method: "POST", body: { version: c.version } });

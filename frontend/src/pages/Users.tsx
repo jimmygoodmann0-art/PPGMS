@@ -10,6 +10,7 @@ import { DataTable, type Column } from "../components/DataTable";
 import { FilterBar } from "../components/FilterBar";
 import { Chip, ErrorNotice, Field, formatDate, Loading, Notice, PageHeader, EmptyState } from "../components/ui";
 import { useI18n } from "../i18n";
+import { ask } from "../components/AskDialog";
 
 function AddUser({ onDone }: { onDone: () => void }) {
   const { t, lang } = useI18n();
@@ -246,8 +247,10 @@ export function UserDetail() {
     catch (err) { setError(err); }
   }
   async function resetPassword() {
-    const temp = window.prompt(t("users.resetPrompt"));
-    if (temp === null) return;  // cancelled
+    const answer = await ask({ title: t("users.resetPassword"), message: t("users.resetPrompt"), confirm: t("users.resetPassword"),
+      fields: [{ name: "temp", label: t("users.tempPassword"), raw: true }] });
+    if (!answer) return;  // cancelled
+    const temp = answer.temp;
     setError(null);
     setTempShown(null);
     try {

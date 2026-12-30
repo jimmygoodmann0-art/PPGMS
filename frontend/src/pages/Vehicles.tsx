@@ -14,6 +14,7 @@ import { FleetPanel } from "../components/EquipmentPanels";
 import type { FleetAnalytics } from "../api/types";
 import { useI18n, type Key } from "../i18n";
 import { SpecEditor, SpecTable, VerificationChip } from "./Equipment";
+import { askConfirm, askText } from "../components/AskDialog";
 
 type Ownership = "state" | "private";
 const PLATE_PREFIX: Record<Ownership, string> = { state: "GD", private: "PL" };  // state property -> GD---, private -> PL---
@@ -402,7 +403,7 @@ export function VehicleDetail() {
           <figure key={x.id} className="flush maxw-240">
             <img alt={x.title} src={`/api/v1/vehicles/${id}/documents/${x.id}/download/`} style={{ width: "100%", borderRadius: 6 }} loading="lazy" />
             <figcaption className="muted">{x.title}</figcaption>
-            {cap.edit && !closed && <button type="button" className="secondary" disabled={busy} onClick={() => { const reason = window.prompt(t("veh.withdrawReason")); if (reason) { setBusy(true); void api(`/vehicles/${id}/documents/${x.id}/withdraw/`, { method: "POST", body: { reason } }).then(() => photos.reload()).catch(setError).finally(() => setBusy(false)); } }}>{t("veh.withdraw")}</button>}
+            {cap.edit && !closed && <button type="button" className="secondary" disabled={busy} onClick={async () => { const reason = await askText(t("veh.withdrawReason"), { confirm: t("veh.withdraw"), danger: true }); if (reason) { setBusy(true); void api(`/vehicles/${id}/documents/${x.id}/withdraw/`, { method: "POST", body: { reason } }).then(() => photos.reload()).catch(setError).finally(() => setBusy(false)); } }}>{t("veh.withdraw")}</button>}
           </figure>
         ))}
         {(photos.data?.results ?? []).length === 0 && d.reference_photo_id && d.reference_model && <figure className="flush maxw-240"><img alt={d.reference_model.name} src={`/api/v1/equipment/${d.reference_model.id}/photos/${d.reference_photo_id}/image/`} style={{ width: "100%", borderRadius: 6 }} loading="lazy" /><figcaption className="muted">{t("eq.photos")}: {d.reference_model.name}</figcaption></figure>}
@@ -420,7 +421,7 @@ export function VehicleDetail() {
           <li key={m.id} className="item">
             <b>{m.item.name}</b> {m.item.category && <span className="muted">({m.item.category})</span>} <VerificationChip v={m.item.verification} />
             <p className="muted">{[m.mount_position, m.serial, m.register_linked && !m.serial ? t("veh.registerLinked") : null, m.notes].filter(Boolean).join(" · ") || "—"}</p>
-            {cap.edit && !closed && <button type="button" className="secondary" disabled={busy} onClick={() => { const reason = window.prompt(t("veh.reason")); if (reason) { setBusy(true); void api(`/vehicles/${id}/armament/${m.id}/remove/`, { method: "POST", body: { version: d.version, reason } }).then(reloadAll).catch(setError).finally(() => setBusy(false)); } }}>{t("veh.removeArmament")}</button>}
+            {cap.edit && !closed && <button type="button" className="secondary" disabled={busy} onClick={async () => { const reason = await askText(t("veh.reason"), { title: t("veh.removeArmament"), confirm: t("veh.removeArmament"), danger: true }); if (reason) { setBusy(true); void api(`/vehicles/${id}/armament/${m.id}/remove/`, { method: "POST", body: { version: d.version, reason } }).then(reloadAll).catch(setError).finally(() => setBusy(false)); } }}>{t("veh.removeArmament")}</button>}
           </li>
         ))}
       </ul>
@@ -438,7 +439,7 @@ export function VehicleDetail() {
             <p className="muted">{m.reported_issue || "—"} → {m.work_performed || "—"}{m.workshop ? ` · ${m.workshop}` : ""}{m.next_due_date ? ` · ${t("veh.nextDue")}: ${m.next_due_date}` : ""}{m.cost ? ` · ${m.cost} ${m.currency ?? ""}` : ""}</p>
             {m.state === "open" && cap.edit && !closed && (
               <button type="button" className="secondary" disabled={busy}
-                      onClick={() => { const work = window.prompt(t("veh.work")); if (work) { setBusy(true); void api(`/vehicles/${id}/maintenance/${m.id}/complete/`, { method: "POST", body: { version: m.version, work_performed: work } }).then(reloadAll).catch(setError).finally(() => setBusy(false)); } }}>
+                      onClick={async () => { const work = await askText(t("veh.work"), { title: t("veh.complete"), confirm: t("veh.complete"), field: { multiline: true, maxLength: 1000 } }); if (work) { setBusy(true); void api(`/vehicles/${id}/maintenance/${m.id}/complete/`, { method: "POST", body: { version: m.version, work_performed: work } }).then(reloadAll).catch(setError).finally(() => setBusy(false)); } }}>
                 {t("veh.complete")}
               </button>
             )}
@@ -452,8 +453,8 @@ export function VehicleDetail() {
           <li key={x.id} className="item">
             <a href={`/api/v1/vehicles/${id}/documents/${x.id}/download/`}>{t("veh.download")}: {x.title}</a> <span className="muted">({t(`vdoc.${x.category}` as Key)})</span>
             {cap.edit && !closed && (
-              <button type="button" className="secondary" disabled={busy} onClick={() => {
-                const reason = window.prompt(t("veh.withdrawReason"));
+              <button type="button" className="secondary" disabled={busy} onClick={async () => {
+                const reason = await askText(t("veh.withdrawReason"), { confirm: t("veh.withdraw"), danger: true });
                 if (reason) { setBusy(true); void api(`/vehicles/${id}/documents/${x.id}/withdraw/`, { method: "POST", body: { reason } }).then(() => docs.reload()).catch(setError).finally(() => setBusy(false)); }
               }}>{t("veh.withdraw")}</button>
             )}
@@ -511,7 +512,7 @@ function CategoryManager({ cats, onDone }: { cats: Cat[]; onDone: () => void }) 
   }
   // Categories are switched off, never deleted, so old records keep theirs. The server refuses while vehicles still use it.
   async function remove(c: Cat) {
-    if (!window.confirm(t("veh.removeCategoryConfirm"))) return;
+    if (!(await askConfirm(t("veh.removeCategoryConfirm"), { message: name(c), danger: true }))) return;
     setError(null);
     try { await api(`/vehicles/categories/${c.id}/`, { method: "PATCH", body: { active: false } }); onDone(); } catch (err) { setError(err); }
   }

@@ -5,6 +5,7 @@ import { useAuth } from "../auth/AuthContext";
 import { UnitPicker } from "../components/UnitPicker";
 import { Chip, EmptyState, ErrorNotice, Field, Loading, PageHeader, TabPanel, Tabs, formatDate } from "../components/ui";
 import { useI18n } from "../i18n";
+import { DataTable, type Column } from "../components/DataTable";
 
 interface Named { name_en: string; name_so: string }
 interface Person { id: string; full_name: string; service_number: string | null; rank: { code: string } & Named }
@@ -57,6 +58,15 @@ function Events({ canManage }: { canManage: boolean }) {
   const list = useFetch<{ results: EventOut[] }>("/ammo-control/events/");
   const [openId, setOpenId] = useState("");
   const summary = useFetch<EventSummary>(openId ? "/ammo-control/event/" : null, { id: openId });
+  const columns: Column<EventRow>[] = [
+    { id: "soldier", header: t("ac.soldier"), width: 240, locked: true, sort: (r) => r.personnel.full_name, cell: (r) => who(r.personnel) },
+    { id: "category", header: t("log.category"), width: 200, sort: (r) => name(r.category), cell: (r) => name(r.category) },
+    { id: "issued", header: t("ac.issued"), width: 110, align: "right", sort: (r) => r.issued, cell: (r) => r.issued },
+    { id: "returned", header: t("ac.returned"), width: 110, align: "right", sort: (r) => r.returned, cell: (r) => r.returned },
+    { id: "expended", header: t("ac.expended"), width: 110, align: "right", sort: (r) => r.expended, cell: (r) => r.expended },
+    { id: "lost", header: t("ac.lost"), width: 90, align: "right", sort: (r) => r.lost, cell: (r) => r.lost },
+    { id: "outstanding", header: t("ac.outstanding"), width: 130, align: "right", sort: (r) => r.outstanding, cell: (r) => <Chip tone={r.outstanding === 0 ? "ok" : "bad"}>{r.outstanding}</Chip> },
+  ];
   const [form, setForm] = useState({ name: "", event_date: new Date().toISOString().slice(0, 10), org_unit: "" });
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -99,15 +109,8 @@ function Events({ canManage }: { canManage: boolean }) {
             {openId === e.id && summary.loading && !s ? <Loading /> : null}
             {openId === e.id && s && (
               <div className="mt-05">
-                {s.soldiers.length === 0 ? <p className="muted">{t("ac.nothingDrawn")}</p> : (
-                  <table>
-                    <thead><tr><th>{t("ac.soldier")}</th><th>{t("ammo.quantity")}</th><th>{t("ac.issued")}</th><th>{t("ac.returned")}</th><th>{t("ac.expended")}</th><th>{t("ac.lost")}</th><th>{t("ac.outstanding")}</th></tr></thead>
-                    <tbody>{s.soldiers.map((r, i) => (
-                      <tr key={i}><td>{who(r.personnel)}</td><td>{name(r.category)}</td><td>{r.issued}</td><td>{r.returned}</td><td>{r.expended}</td><td>{r.lost}</td>
-                        <td><Chip tone={r.outstanding === 0 ? "ok" : "bad"}>{r.outstanding}</Chip></td></tr>
-                    ))}</tbody>
-                  </table>
-                )}
+                <DataTable id="ammo-event" caption={t("ac.balance")} columns={columns} rows={s.soldiers} rowKey={(r) => `${r.personnel.id}-${r.category.code}`}
+                           clientPageSize={25} empty={{ icon: "inbox", title: t("ac.nothingDrawn") }} />
                 <p className="muted">{s.balanced ? t("ac.balanced") : t("ac.notBalanced", { n: s.totals.outstanding })}</p>
                 {canManage && s.event.status === "open" && <button type="button" disabled={busy || !s.balanced} onClick={() => void close()}>{t("ac.close")}</button>}
               </div>

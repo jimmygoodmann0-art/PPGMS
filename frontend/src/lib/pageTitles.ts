@@ -24,6 +24,8 @@ const TITLES: [string, Key][] = [
   ["/search", "nav.search"],
   ["/change-requests", "nav.changeRequests"],
   ["/attendance", "nav.attendance"],
+  ["/roll-call", "nav.rollCall"],
+  ["/presence", "nav.presence"],
   ["/leave", "nav.leave"],
   ["/promotion", "nav.promotion"],
   ["/fitness", "nav.fitness"],

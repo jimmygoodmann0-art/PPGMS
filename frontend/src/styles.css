@@ -166,6 +166,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-text); 
 .notice { border-radius: 6px; padding: .6rem .85rem; margin-bottom: 1rem; border-left: 4px solid; }
 .notice.error { background: var(--brick-bg); color: var(--brick); border-color: var(--brick); }
 .notice.info { background: var(--info-bg); color: var(--info); border-color: var(--info); }
+.notice.warn { background: var(--amber-bg); color: var(--amber); border-color: var(--amber); }
 .indent { border-left: 2px solid var(--line); margin-left: calc(var(--d, 0) * .9rem); }
 .mono { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; word-break: break-all; }
 .table-wrap { overflow-x: auto; }
@@ -1020,3 +1021,60 @@ dialog.stepup::backdrop { background: rgba(13, 21, 34, .6); }
 .sec-feed .tab-panel { padding-top: .25rem; }
 @media (max-width: 959px) { .sec-split { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 479px) { .sec-chart-head .range-switch { width: 100%; } .work-row .mini-list { margin-left: 0; } }
+
+/* ---- app dialog (replaces the browser's confirm and prompt boxes) ---- */
+dialog.ask { width: min(28rem, calc(100vw - 2rem)); box-shadow: var(--shadow-pop); }
+dialog.ask h2 { margin: 0 0 .5rem; overflow-wrap: anywhere; }
+.ask-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
+
+/* ---- roll call ---- */
+.roll-counts, .chip-row { display: flex; flex-wrap: wrap; gap: .4rem; }
+.roll-counts { margin-bottom: .75rem; }
+.roll-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; margin-bottom: .75rem; }
+.roll-tools input[type="search"] { flex: 1 1 14rem; width: auto; }
+.roll-row { border-left-width: 4px; scroll-margin: 6rem; }
+.roll-row.ok { border-left-color: var(--ok); }
+.roll-row.bad { border-left-color: var(--brick); }
+.roll-row.warn { border-left-color: var(--amber); }
+.mark-row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.mark-row select { flex: 1 1 12rem; width: auto; }
+.mark-row select[aria-invalid="true"] { border-color: var(--brick); border-width: 2px; }
+button.mark { --btn-bg: var(--paper); --btn-bd: var(--control-border); --btn-fg: var(--ink); --btn-hover: var(--surface-2); min-width: 5.5rem; }
+button.mark[aria-pressed="true"] { font-weight: 700; border-width: 2px; }
+button.mark.ok[aria-pressed="true"] { --btn-bg: var(--ok-bg); --btn-bd: var(--ok); --btn-fg: var(--ok); --btn-hover: var(--ok-bg); }
+button.mark.bad[aria-pressed="true"] { --btn-bg: var(--brick-bg); --btn-bd: var(--brick); --btn-fg: var(--brick); --btn-hover: var(--brick-bg); }
+button.mark.warn[aria-pressed="true"] { --btn-bg: var(--amber-bg); --btn-bd: var(--amber); --btn-fg: var(--amber); --btn-hover: var(--amber-bg); }
+.roll-save { position: sticky; bottom: calc(var(--bb-h, 0px) + .5rem); z-index: 5; display: grid; gap: .5rem; }
+.roll-save button { width: 100%; min-height: 3.25rem; }
+button.roll-missing { --btn-bg: var(--brick-bg); --btn-bd: var(--brick); --btn-fg: var(--brick); --btn-hover: var(--brick-bg); padding: .5rem 1rem; text-align: left; }
+.roll-save button:last-child:disabled { opacity: 1; background: var(--surface-2); border-color: var(--line); color: var(--slate); }
+
+/* ---- presence checks and the scanned ID card ---- */
+button.kpi-btn { --btn-hover: var(--surface-2); color: var(--ink); text-align: left; align-items: flex-start; }
+button.kpi-btn[aria-pressed="true"] { outline: 3px solid var(--focus); outline-offset: -1px; }
+.scan-card { max-width: 30rem; margin: 0 auto; }
+.scan-card img { display: block; width: 100%; max-width: 16rem; margin: 0 auto 1rem; border-radius: var(--r-lg); }
+.scan-card h2 { font-size: 1.5rem; margin: 0; }
+button.big { width: 100%; min-height: 3.5rem; font-size: 1.05rem; }
+.scan-done { display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: 1.25rem; border-radius: var(--r-lg); border: 2px solid var(--ok);
+  background: var(--ok-bg); color: var(--ok); text-align: center; }
+.scan-done strong { font-size: 1.35rem; }
+
+/* ---- weekly roster: names stay in view while the days scroll ---- */
+.roster table { min-width: 56rem; }
+.roster :is(th, td):first-child { position: sticky; left: 0; z-index: 1; min-width: 9rem; }
+.roster td:first-child { background: var(--paper); }
+
+/* ---- phones: bottom bar ---- */
+.shell.with-bb { --bb-h: calc(3.75rem + env(safe-area-inset-bottom, 0px)); padding-bottom: var(--bb-h); }
+.bottom-bar { position: fixed; inset: auto 0 0; z-index: 15; display: flex; height: var(--bb-h); padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--chrome); border-top: 1px solid var(--gold); }
+.bottom-bar :is(a, button) { all: unset; box-sizing: border-box; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem;
+  color: var(--chrome-text); font-size: .75rem; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.bottom-bar a[aria-current="page"] { color: #fff; font-weight: 700; box-shadow: inset 0 3px 0 var(--gold); }
+.bottom-bar :is(a, button):focus-visible { outline: 3px solid var(--gold-light); outline-offset: -3px; }
+.bb-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 .25rem; }
+.bb-ico { position: relative; display: inline-flex; }
+.bb-badge { position: absolute; top: -.35rem; left: 60%; min-width: 1.1rem; padding: 0 .25rem; border-radius: var(--r-pill); background: var(--gold); color: var(--navy);
+  font-size: .6875rem; font-weight: 700; line-height: 1.1rem; text-align: center; }
+@media print { .bottom-bar { display: none; } .shell.with-bb { padding-bottom: 0; } }

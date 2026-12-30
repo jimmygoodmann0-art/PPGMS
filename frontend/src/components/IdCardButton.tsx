@@ -5,6 +5,7 @@ import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../i18n";
 import type { CredentialDoc } from "./CredentialSheet";
 import { ErrorNotice, Notice } from "./ui";
+import { askConfirm } from "./AskDialog";
 
 const L = {
   en: { title: "Identity card", issue: "Issue ID card", busy: "Issuing...", help: "Creates a printable card with the photo and a QR code. A new card replaces any earlier one.",
@@ -24,7 +25,7 @@ export function IdCardButton({ personId }: { personId: string }) {
   if (!can("credentials.issue")) return null;
 
   async function issue() {
-    if (!window.confirm(s.confirm)) return;
+    if (!(await askConfirm(s.issue, { message: s.confirm, confirm: s.issue }))) return;
     setBusy(true); setErr(null);
     try {
       const d = await api<CredentialDoc>("/credentials/id-card/", { method: "POST", body: { personnel: personId } });

@@ -6,6 +6,7 @@ import { createPasskey, passkeysSupported, wasCancelled } from "../lib/webauthn"
 import { formatDateTime } from "../lib/format";
 import { BackupCodesPanel } from "./BackupCodesPanel";
 import { ErrorNotice, Notice } from "./ui";
+import { askConfirm } from "./AskDialog";
 
 interface Passkey { id: string; name: string; created_at: string; last_used_at: string | null }
 
@@ -33,7 +34,7 @@ export function SecurityKeys() {
   }
 
   const regenerate = () => run(async () => {
-    if (left > 0 && !window.confirm(t("backup.confirmNew"))) return;
+    if (left > 0 && !(await askConfirm(t("backup.regenerate"), { message: t("backup.confirmNew") }))) return;
     const r = await api<{ backup_codes: string[] }>("/auth/mfa/backup-codes/", { method: "POST" });
     setCodes(r.backup_codes);
     await reload();
@@ -48,7 +49,7 @@ export function SecurityKeys() {
   });
 
   const remove = (k: Passkey) => run(async () => {
-    if (!window.confirm(t("passkey.confirmRemove", { name: k.name }))) return;
+    if (!(await askConfirm(t("passkey.confirmRemove", { name: k.name }), { confirm: t("passkey.remove"), danger: true }))) return;
     await api(`/auth/passkeys/${k.id}/`, { method: "DELETE" });
     load(); await reload();
   });

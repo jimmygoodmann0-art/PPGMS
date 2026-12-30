@@ -6,6 +6,7 @@ import { useAuth } from "../auth/AuthContext";
 import { IdCardSheet, LetterSheet, type CredentialDoc } from "../components/CredentialSheet";
 import { ErrorNotice, Field, Loading, PageHeader } from "../components/ui";
 import { useI18n } from "../i18n";
+import { askConfirm } from "../components/AskDialog";
 
 const L = {
   en: { back: "All documents", print: "Print", revoke: "Revoke", reason: "Reason for revoking", confirm: "Revoke this document? Anyone scanning it will be told it is no longer valid.",
@@ -27,7 +28,7 @@ export function CredentialView() {
   const doc = d.data;
 
   async function revoke() {
-    if (!doc || !window.confirm(s.confirm)) return;
+    if (!doc || !(await askConfirm(s.revoke, { message: s.confirm, confirm: s.revoke, danger: true }))) return;
     setBusy(true); setErr(null);
     try { await api(`/credentials/${doc.id}/revoke/`, { method: "POST", body: { reason } }); setReason(""); d.reload(); }
     catch (e) { setErr(e); } finally { setBusy(false); }

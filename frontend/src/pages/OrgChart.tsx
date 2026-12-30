@@ -5,6 +5,7 @@ import { useFetch } from "../api/useFetch";
 import { BarRow, StatTiles } from "../components/OrgBits";
 import { Chip, ErrorNotice, Loading } from "../components/ui";
 import { useI18n, type Key } from "../i18n";
+import { DataTable, type Column } from "../components/DataTable";
 
 function Node({ node, depth }: { node: ChartNode; depth: number }) {
   const { t, name } = useI18n();
@@ -55,6 +56,15 @@ export function OrgAnalyticsView() {
   const group = (role: string) => d.by_formation[role] ?? [];
   const maxOf = (rows: { total: number }[]) => Math.max(0, ...rows.map((r) => r.total));
   const roles = ["regional", "brigade", "battalion"] as const;
+  const deptCols: Column<OrgAnalytics["departments"][number]>[] = [
+    { id: "name", header: t("dept.department"), width: 240, locked: true, sort: (x) => name(x.department),
+      cell: (x) => <>{name(x.department)}{x.department.restricted ? <> <Chip tone="draft">{t("dept.restricted")}</Chip></> : null}</> },
+    { id: "total", header: t("org2.total"), width: 100, align: "right", sort: (x) => x.total, cell: (x) => x.total },
+    { id: "active", header: t("org2.active"), width: 100, align: "right", sort: (x) => x.active, cell: (x) => x.active },
+    { id: "established", header: t("org2.establishedIn"), width: 140, align: "right", sort: (x) => x.established_in, cell: (x) => x.established_in },
+    { id: "head", header: t("org2.withHead"), width: 130, align: "right", sort: (x) => x.with_head, cell: (x) => x.with_head },
+    { id: "deputy", header: t("org2.withDeputy"), width: 140, align: "right", sort: (x) => x.with_deputy, cell: (x) => x.with_deputy },
+  ];
   return (
     <>
       {!d.counts_complete && <p className="muted">{t("uo.noCounts")}</p>}
@@ -73,16 +83,9 @@ export function OrgAnalyticsView() {
       ))}
       <div className="card">
         <h2>{t("org2.deptStaffing")}</h2>
-        <table>
-          <thead><tr><th>{t("dept.department")}</th><th>{t("org2.total")}</th><th>{t("org2.active")}</th><th>{t("org2.establishedIn")}</th><th>{t("org2.withHead")}</th><th>{t("org2.withDeputy")}</th></tr></thead>
-          <tbody>
-            {d.departments.map((x) => (
-              <tr key={x.department.id}><td>{name(x.department)}{x.department.restricted ? <> <Chip tone="draft">{t("dept.restricted")}</Chip></> : null}</td>
-                <td>{x.total}</td><td>{x.active}</td><td>{x.established_in}</td><td>{x.with_head}</td><td>{x.with_deputy}</td></tr>
-            ))}
-            <tr><td className="muted">{t("dept.unassigned")}</td><td>{d.unassigned_department.total}</td><td>{d.unassigned_department.active}</td><td /><td /><td /></tr>
-          </tbody>
-        </table>
+        <DataTable id="org-departments" caption={t("org2.deptStaffing")} columns={deptCols} rows={d.departments} rowKey={(x) => x.department.id} clientPageSize={25}
+                   empty={{ icon: "briefcase", title: t("org2.noDepartments") }} />
+        <p className="muted">{t("dept.unassigned")}: {t("org2.total")} {d.unassigned_department.total} · {t("org2.active")} {d.unassigned_department.active}</p>
       </div>
       <div className="card">
         <h2>{t("org2.leadershipSummary")}</h2>

@@ -8,6 +8,7 @@ import { DataTable, type Column } from "./DataTable";
 import { useI18n } from "../i18n";
 import { Geofences, type Zone } from "./Geofences";
 import type { MapConfig, MapDraft, MapVehicle, MapZone } from "./VehicleMap";
+import { askConfirm, askText } from "./AskDialog";
 
 interface VehicleB { id: string; vehicle_id: string; plate: string; make: string; model: string }
 interface Tracker { id: string; vehicle: VehicleB; device_ref: string; active: boolean; last_seen_at: string | null; version: number }
@@ -155,13 +156,13 @@ export function VehiclePositions({ vehicleId, heading = true }: { vehicleId?: st
     } catch (err) { setError(err); }
   }
   async function switchOff(x: Tracker) {
-    if (!window.confirm(t("trk.confirmOff"))) return;
+    if (!(await askConfirm(t("trk.confirmOff"), { danger: true }))) return;
     setError(null);
     try { await api(`/vehicle-tracking/${x.id}/trackers/off/`, { method: "POST", body: { version: x.version } }); trackers.reload(); } catch (err) { setError(err); }
   }
 
   async function rotateKey(x: Tracker) {
-    if (!window.confirm(t("trk.confirmRotate"))) return;
+    if (!(await askConfirm(t("trk.rotate"), { message: t("trk.confirmRotate"), confirm: t("trk.rotate"), danger: true }))) return;
     setError(null);
     try {
       const r = await api<{ key: string; device_ref: string }>(`/vehicle-tracking/${x.id}/trackers/rotate/`, { method: "POST", body: { version: x.version } });
@@ -192,7 +193,7 @@ export function VehiclePositions({ vehicleId, heading = true }: { vehicleId?: st
     } catch (err) { setError(err); }
   }
   async function voidRow(x: Pos) {
-    const reason = window.prompt(t("trk.voidReason"));
+    const reason = await askText(t("trk.voidReason"), { confirm: t("trk.void"), danger: true });
     if (!reason) return;
     setError(null);
     try { await api(`/vehicle-tracking/${x.id}/void/`, { method: "POST", body: { version: x.version, reason } }); latest.reload(); history.reload(); trail.reload(); silent.reload(); } catch (err) { setError(err); }

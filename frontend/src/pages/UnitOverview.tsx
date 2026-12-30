@@ -214,6 +214,24 @@ export function UnitOverview() {
     ...(o.can.name ? [{ id: "personnel" as const, label: t("org2.tab.personnel") }] : []),
   ];
   const lead = o.leadership;
+  const childCols: Column<UnitProfile["children"][number]>[] = [
+    { id: "name", header: t("pers.unit"), width: 300, locked: true, sort: (c) => name(c),
+      cell: (c) => <><Link to={`/units/${c.id}`}>{name(c)}</Link> <span className="muted">{c.code}</span>{c.formation_role ? <> <Chip>{t(`org2.role.${c.formation_role}` as Key)}</Chip></> : null}</> },
+    { id: "total", header: t("org2.total"), width: 100, align: "right", sort: (c) => c.total, cell: (c) => c.total },
+    { id: "active", header: t("org2.active"), width: 100, align: "right", sort: (c) => c.active, cell: (c) => c.active },
+    { id: "inactive", header: t("org2.inactive"), width: 100, align: "right", sort: (c) => c.inactive, cell: (c) => c.inactive },
+  ];
+  const deptCols: Column<UnitProfile["departments"][number]>[] = [
+    { id: "name", header: t("dept.department"), width: 260, locked: true, sort: (d) => name(d.department),
+      cell: (d) => <><Link to={`/units/${o.unit.id}/departments/${d.department.id}`}>{name(d.department)}</Link>
+        {d.department.restricted ? <> <Chip tone="draft">{t("dept.restricted")}</Chip></> : null}
+        {!d.established ? <> <Chip tone="draft">{t("org2.notEstablished")}</Chip></> : null}</> },
+    { id: "head", header: t("org2.head"), width: 200, cell: (d) => <Holder office={d.head} /> },
+    { id: "deputy", header: t("org2.deputy"), width: 200, cell: (d) => <Holder office={d.deputy} /> },
+    { id: "staff", header: t("org2.staff"), width: 100, align: "right", sort: (d) => d.staff, cell: (d) => d.staff },
+    ...(o.can.manage ? [{ id: "actions", header: "", width: 160,
+      cell: (d: UnitProfile["departments"][number]) => (d.established ? <RetireDepartment unitId={o.unit.id} deptId={d.department.id} onDone={res.reload} /> : null) }] : []),
+  ];
   const pdf = () => ({
     title, subtitle: `${o.unit.code} · ${t("org2.total")}: ${o.stats.total} · ${t("org2.active")}: ${o.stats.active} · ${t("org2.inactive")}: ${o.stats.inactive}`,
     sections: [
@@ -248,15 +266,8 @@ export function UnitOverview() {
         </div>
         <div className="card">
           <h2>{t("uo.subunits")}</h2>
-          {o.children.length === 0 ? <p className="muted">{t("uo.noSubunits")}</p> : (
-            <table>
-              <thead><tr><th></th><th>{t("org2.total")}</th><th>{t("org2.active")}</th><th>{t("org2.inactive")}</th></tr></thead>
-              <tbody>{o.children.map((c) => (
-                <tr key={c.id}><td><Link to={`/units/${c.id}`}>{name(c)}</Link> <span className="muted">{c.code}</span>{c.formation_role ? <> <Chip>{t(`org2.role.${c.formation_role}` as Key)}</Chip></> : null}</td>
-                  <td>{c.total}</td><td>{c.active}</td><td>{c.inactive}</td></tr>
-              ))}</tbody>
-            </table>
-          )}
+          <DataTable id="unit-children" caption={t("uo.subunits")} columns={childCols} rows={o.children} rowKey={(c) => c.id} clientPageSize={25}
+                     empty={{ icon: "building", title: t("uo.noSubunits") }} />
         </div>
         <div className="card">
           <h2>{t("org2.byRank")}</h2>
@@ -294,20 +305,8 @@ export function UnitOverview() {
       <TabPanel id="departments" active={tab === "departments"} idPrefix="unit">
         <div className="card">
           <h2>{t("org2.tab.departments")}</h2>
-          {o.departments.length === 0 ? <p className="muted">{t("org2.noDepartments")}</p> : (
-            <table>
-              <thead><tr><th>{t("dept.department")}</th><th>{t("org2.head")}</th><th>{t("org2.deputy")}</th><th>{t("org2.staff")}</th><th /></tr></thead>
-              <tbody>{o.departments.map((d) => (
-                <tr key={d.department.id}>
-                  <td><Link to={`/units/${o.unit.id}/departments/${d.department.id}`}>{name(d.department)}</Link>
-                    {d.department.restricted ? <> <Chip tone="draft">{t("dept.restricted")}</Chip></> : null}
-                    {!d.established ? <> <Chip tone="draft">{t("org2.notEstablished")}</Chip></> : null}</td>
-                  <td><Holder office={d.head} /></td><td><Holder office={d.deputy} /></td><td>{d.staff}</td>
-                  <td>{o.can.manage && d.established && <RetireDepartment unitId={o.unit.id} deptId={d.department.id} onDone={res.reload} />}</td>
-                </tr>
-              ))}</tbody>
-            </table>
-          )}
+          <DataTable id="unit-departments" caption={t("org2.tab.departments")} columns={deptCols} rows={o.departments} rowKey={(d) => d.department.id} clientPageSize={25}
+                     empty={{ icon: "briefcase", title: t("org2.noDepartments") }} />
         </div>
         {o.can.manage && <EstablishDepartment unitId={o.unit.id} established={o.departments.filter((d) => d.established).map((d) => d.department.id)} onDone={res.reload} />}
       </TabPanel>

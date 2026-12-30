@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { api } from "../api/client";
 import { useFetch } from "../api/useFetch";
@@ -8,12 +8,16 @@ import { useI18n, type Key } from "../i18n";
 import { Breadcrumbs, CrumbProvider } from "./Breadcrumbs";
 import { MfaPrompt } from "./MfaPrompt";
 import { PasswordPrompt } from "./PasswordPrompt";
-import { GlobalSearch } from "./GlobalSearch";
+import { GlobalSearch, openSearch } from "./GlobalSearch";
 import { StepUpDialog } from "./StepUpDialog";
 import { Icon, type IconName } from "./Icon";
 import { useMedia } from "./useMedia";
 import { InstallButton } from "../pwa/install";
 import { ThemeToggle } from "../theme/ThemeToggle";
+import { PageBoundary } from "./PageBoundary";
+import { Loading } from "./ui";
+import { BottomBar, type BottomItem } from "./BottomBar";
+import { searchableModules } from "../lib/search";
 
 const SIDEBAR_KEY = "ppgms.sidebar";
 const GROUPS_KEY = "ppgms.navgroups"; // names of the sidebar sections the user has folded away
@@ -34,7 +38,7 @@ const SUB_HUBS: { id: string; label: Key; tabs: string[] }[] = [
 const NAV_SECTIONS: { key: string; title?: Key; to: string[] }[] = [
   { key: "top", to: ["/", "/notifications"] },
   { key: "units", title: "nav.group.units", to: ["/units"] },
-  { key: "people", title: "nav.group.people", to: ["/my-record", "/personnel", "/roll-call", "/presence", "/attendance", "/training", "/ranks", "/horin"] },
+  { key: "people", title: "nav.group.people", to: ["/my-record", "/personnel", "/attendance", "/training", "/ranks", "/horin"] },
   { key: "pay", title: "nav.group.pay", to: ["/payroll", "/survivors"] },
   { key: "reporting", title: "nav.group.reporting", to: ["/reports", "/tasks"] },
   { key: "logistics", title: "nav.group.logistics", to: ["/logistics"] },
@@ -70,6 +74,8 @@ export function Layout() {
     ] },
     { id: "attendance", navTo: "/attendance", label: "nav.attendanceRoster", icon: "calendar", tabs: [
       { to: "/attendance", label: "nav.attendance", show: can("attendance.view") },
+      { to: "/roll-call", label: "nav.rollCall", show: can("attendance.record") },
+      { to: "/presence", label: "nav.presence", show: can("attendance.record") },
       { to: "/leave", label: "nav.leave", show: ["leave.view", "leave.own", "leave.request", "roster.view"].some(can) },
     ] },
     { id: "reports", navTo: "/reports", label: "nav.reports", icon: "file", tabs: [
@@ -99,22 +105,20 @@ export function Layout() {
   const items: NavItem[] = [
     { to: "/", icon: "grid", label: "nav.dashboard", show: can("dashboard.view") },
     hubItem("units"),
-    { to: "/my-record", icon: "users", label: "nav.myRecord", show: Boolean(me?.personnel_id) && peopleView },
+    { to: "/my-record", icon: "idCard", label: "nav.myRecord", show: Boolean(me?.personnel_id) && peopleView },
     hubItem("personnel"),
     hubItem("attendance"),
     { to: "/training", icon: "cap", label: "nav.training", show: ["training.view", "training.configure", "training.report"].some(can) },
-    { to: "/roll-call", icon: "calendar", label: "nav.rollCall", show: can("attendance.record") },
-    { to: "/presence", icon: "users", label: "nav.presence", show: can("attendance.record") },
     { to: "/ranks", icon: "award", label: "nav.ranks", show: can("ranks.view") },
-    { to: "/horin", icon: "users", label: "nav.horin", show: can("personnel.view") },
+    { to: "/horin", icon: "layers", label: "nav.horin", show: can("personnel.view") },
     { to: "/payroll", icon: "list", label: "nav.payroll", show: can("payroll.view") },
-    { to: "/survivors", icon: "users", label: "nav.survivors", show: can("survivor.view") },
+    { to: "/survivors", icon: "heart", label: "nav.survivors", show: can("survivor.view") },
     hubItem("reports"),
-    { to: "/tasks", icon: "check", label: "nav.tasks", show: can("tasks.view") },
+    { to: "/tasks", icon: "checklist", label: "nav.tasks", show: can("tasks.view") },
     hubItem("logistics"),
     { to: "/users", icon: "lock", label: "nav.users", show: can("users.view") },
     { to: "/integrations", icon: "plug", label: "nav.integrations", show: can("integrations.view") },
-    { to: "/system-health", icon: "check", label: "nav.systemHealth", show: can("users.view") },
+    { to: "/system-health", icon: "activity", label: "nav.systemHealth", show: can("users.view") },
     { to: "/audit", icon: "check", label: "nav.audit", show: can("audit.view") },
     { to: "/notifications", icon: "bell", label: "nav.notifications", show: true },
   ];
@@ -214,6 +218,16 @@ export function Layout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hereKey, location.pathname]);
 
+  // phones: the four things people open most, one thumb away; everything else stays in the menu
+  const people = hubItem("personnel");
+  const quick: BottomItem[] = [
+    { to: "/", icon: "grid", label: "nav.home", show: can("dashboard.view") },
+    { to: "/roll-call", icon: "checklist", label: "nav.rollCall", show: can("attendance.record") },
+    { to: people.go ?? people.to, icon: people.icon, label: people.label, show: people.show && !can("attendance.record") },
+    { icon: "search", label: "common.search", show: searchableModules(can).length > 0, onClick: openSearch },
+    { to: "/notifications", icon: "bell", label: "nav.notifications", show: true, badge: count },
+  ];
+
   async function switchLang() {
     const next = lang === "en" ? "so" : "en";
     setLang(next);
@@ -221,7 +235,7 @@ export function Layout() {
   }
 
   return (
-    <div className={`shell${collapsed ? " sb-collapsed" : ""}`}>
+    <div className={`shell${collapsed ? " sb-collapsed" : ""}${isMobile ? " with-bb" : ""}`}>
       <header className="topbar">
         <div className="topbar-start">
           <button ref={menuBtn} type="button" className="icon-btn menu-btn" onClick={() => setOpen(true)}
@@ -337,10 +351,13 @@ export function Layout() {
         )}
         <PasswordPrompt />
         <MfaPrompt />
-        <Outlet />
+        <PageBoundary path={location.pathname}>
+          <Suspense fallback={<Loading />}><Outlet /></Suspense>
+        </PageBoundary>
         </CrumbProvider>
       </main>
       <footer className="muted small" style={{ textAlign: "center", padding: "1rem" }}>{t("app.name")} · {t("app.footer")}</footer>
+      {isMobile && <BottomBar items={quick} isHere={isHere} />}
       <StepUpDialog />
     </div>
   );

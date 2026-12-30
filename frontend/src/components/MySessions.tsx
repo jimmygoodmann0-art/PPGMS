@@ -4,6 +4,7 @@ import { useI18n } from "../i18n";
 import { describeDevice } from "../lib/device";
 import { formatDateTime } from "../lib/format";
 import { EmptyState, ErrorNotice, Loading } from "./ui";
+import { askConfirm } from "./AskDialog";
 
 interface Row { id: string; current: boolean; ua: string; ip: string; started_at: string | null; last_seen_at: string }
 
@@ -19,8 +20,8 @@ export function MySessions() {
   }, []);
   useEffect(load, [load]);
 
-  async function act(work: () => Promise<unknown>, confirm?: string) {
-    if (confirm && !window.confirm(confirm)) return;
+  async function act(work: () => Promise<unknown>, question?: string) {
+    if (question && !(await askConfirm(question))) return;
     setBusy(true); setError(null);
     try { await work(); load(); } catch (e) { setError(e); } finally { setBusy(false); }
   }
