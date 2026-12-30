@@ -7,7 +7,7 @@ name: Attendance SMS reports
 # Needs two repository secrets (Settings > Secrets and variables > Actions):
 #   PPGMS_URL         the site address, e.g. https://ppgms-c8vi.onrender.com   (no trailing slash)
 #   PPGMS_CRON_TOKEN  the same value as PPGMS_CRON_TOKEN on Render (24+ characters)
-# A free Render service sleeps when idle; the retries below give it time to wake up.
+# A free Render service sleeps when idle; ops/send_attendance_report.sh waits up to 10 minutes for it to wake up.
 
 on:
   schedule:
@@ -32,17 +32,19 @@ permissions:
   contents: read
 
 concurrency:
-  group: attendance-reports
+  # one group per kind of report: GitHub drops a waiting run when another joins its group, and that would lose a report
+  group: attendance-reports-${{ github.event.schedule || github.run_id }}
   cancel-in-progress: false
 
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       URL: ${{ secrets.PPGMS_URL }}
       TOKEN: ${{ secrets.PPGMS_CRON_TOKEN }}
     steps:
+      - uses: actions/checkout@v4
       - name: Work out which report this is
         id: pick
         run: |
@@ -60,16 +62,5 @@ jobs:
             esac
             echo "session=$job" >> "$GITHUB_OUTPUT"; echo "dry=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: Ask the site to send it
-        run: |
-          set -e
-          test -n "$URL" && test -n "$TOKEN" || { echo "Set the PPGMS_URL and PPGMS_CRON_TOKEN repository secrets."; exit 1; }
-          DRY=false; [ "${{ steps.pick.outputs.dry }}" = "true" ] && DRY=true
-          curl -fsS --retry 4 --retry-delay 20 --retry-all-errors --max-time 180 -X POST \
-            -H "X-Cron-Token: $TOKEN" -H "Content-Type: application/json" \
-            -d "{\"session\":\"${{ steps.pick.outputs.session }}\",\"dry_run\":$DRY}" \
-            "$URL/api/v1/internal/attendance-reports/run/" | tee result.json
-          echo
-      - name: Fail if something did not go out (GitHub then emails you)
-        run: |
-          python3 -c 'import json,sys; n=json.load(open("result.json")).get("problems",0); print("problems:",n); sys.exit(1 if n else 0)'
+      - name: Wake the site, then ask it to send the report (GitHub emails you if this fails)
+        run: bash ops/send_attendance_report.sh "${{ steps.pick.outputs.session }}" "${{ steps.pick.outputs.dry }}"
