@@ -218,6 +218,9 @@ export function Layout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hereKey, location.pathname]);
 
+  // on a narrow screen the open tab may sit past the edge of its row
+  useEffect(() => { document.querySelector(".hub-tabs a.active")?.scrollIntoView?.({ block: "nearest", inline: "center" }); }, [location.pathname]);
+
   // phones: the four things people open most, one thumb away; everything else stays in the menu
   const people = hubItem("personnel");
   const quick: BottomItem[] = [
@@ -249,11 +252,10 @@ export function Layout() {
         </div>
         <GlobalSearch />
         <div className="topbar-actions">
-          <InstallButton />
-          <ThemeToggle />
+          {!isMobile && <><InstallButton /><ThemeToggle /></>}
           <button onClick={() => void switchLang()} lang={lang === "en" ? "so" : "en"}>{t("lang.other")}</button>
           <Link className="icon-btn" to="/account" aria-label={t("nav.account")} title={t("nav.account")}><Avatar size={28} /></Link>
-          <button className="icon-btn" onClick={() => void logout()} aria-label={t("common.signOut")} title={t("common.signOut")}><Icon name="logout" size={18} /></button>
+          {!isMobile && <button className="icon-btn" onClick={() => void logout()} aria-label={t("common.signOut")} title={t("common.signOut")}><Icon name="logout" size={18} /></button>}
         </div>
       </header>
       {import.meta.env.VITE_PREVIEW === "1" && <div className="preview-banner" role="note">{t("preview.banner")}</div>}
@@ -323,6 +325,13 @@ export function Layout() {
             );
           })}
         </nav>
+        {isMobile && (
+          <div className="nav-foot">
+            <ThemeToggle />
+            <InstallButton />
+            <button type="button" className="nav-signout" onClick={() => void logout()}><Icon name="logout" size={18} /><span>{t("common.signOut")}</span></button>
+          </div>
+        )}
       </div>
       {tip && <div className="nav-tip" role="presentation" style={{ top: tip.top }}>{tip.text}</div>}
       <main>

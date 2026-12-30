@@ -50,7 +50,7 @@ export function Presence() {
       )}
       {all.length > 0 && (
         <>
-          <div className="kpis" role="group" aria-label={t("presence.filterFlag")}>
+          <div className="kpis kpis-3" role="group" aria-label={t("presence.filterFlag")}>
             {FLAGS.map((c) => {
               const n = all.filter((f) => f.flags.includes(c)).length;
               return (

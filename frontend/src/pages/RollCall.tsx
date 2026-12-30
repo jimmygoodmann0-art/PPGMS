@@ -186,7 +186,7 @@ export function RollCall() {
         <div className="roll-save">
           {missing.length > 0 && (
             <button type="button" className="roll-missing" onClick={() => goTo(missing[0])}>
-              {t("roll.needReason", { n: missing.length, names: missing.slice(0, 3).map((p) => p.full_name).join(", ") + (missing.length > 3 ? " …" : "") })}
+              {t("roll.needReason", { n: missing.length, names: missing[0].full_name + (missing.length > 1 ? " …" : "") })}
             </button>
           )}
           <button type="button" onClick={() => void save()} disabled={busy || missing.length > 0}>
