@@ -143,7 +143,9 @@ class RouteCompatibilityTests(BaseApiTest):
                                  # Guard modules: vehicle log and tracking
                                  ("vehicle-tracking", "vehicle-tracking"), ("vehicle-log", "vehicle-log"),
                                  # leave and roster, promotion eligibility, fitness for duty
-                                 ("leave", "leave"), ("roster", "roster"), ("promotion", "promotion"), ("fitness", "fitness")})  # attendance, weapons, ammunition and payroll modules
+                                 ("leave", "leave"), ("roster", "roster"), ("promotion", "promotion"), ("fitness", "fitness"),
+                                 # ID cards and letters, scheduled reports, personnel report
+                                 ("credentials", "credential"), ("schedules", "report-schedule"), ("personnel-report", "personnel-report")})  # attendance, weapons, ammunition and payroll modules
 
     def test_version_1_prefix_is_unchanged(self):
         self.assertEqual(self.client_for(self.make_user("hqr", "hq_reporting")).get("/api/v1/auth/me/").status_code, 200)

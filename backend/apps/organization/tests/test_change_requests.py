@@ -70,8 +70,8 @@ class DecisionTests(Base):
         self.assertEqual(r.json()["status"], "approved")
         self.person_a.refresh_from_db()
         self.assertEqual(self.person_a.org_unit.code, "BARI-PPG-B")
-        hist = self.person_a.history.filter(field="org_unit", new_label="Bari-Guard-B").first()  # not the creation row (its date is today)
-        self.assertEqual((hist.old_label, hist.new_label), ("Bari-Guard-A", "Bari-Guard-B"))
+        hist = self.person_a.history.filter(field="org_unit", new_label="Bari-Ppg-B").first()  # not the creation row (its date is today)
+        self.assertEqual((hist.old_label, hist.new_label), ("Bari-Ppg-A", "Bari-Ppg-B"))
         self.assertIn("Order 41/2026", hist.reason)
         self.assertEqual(Personnel.objects.filter(org_unit__code="BARI-PPG-A", pk=self.person_a.pk).count(), 0)  # counted once
         self.assertTrue(AuditEvent.objects.filter(action="personnel.transfer", metadata__order_ref="Order 41/2026").exists())

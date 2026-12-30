@@ -70,7 +70,8 @@ class ApiTests(ScheduleBase):
 
     def test_remove_is_a_post_action_and_the_delete_verb_is_not_offered(self):
         sid = self.create().json()["id"]
-        self.assertEqual(self.client_a.delete(f"{URL}{sid}/").status_code, 405)
+        self.assertEqual(self.client_a.delete(f"{URL}{sid}/").status_code, 403)  # an action nobody is granted is refused before the verb is looked at
+        self.assertTrue(ReportSchedule.objects.filter(pk=sid).exists())
         self.assertEqual(self.client_a.post(f"{URL}{sid}/remove/", {}, format="json").status_code, 204)
         self.assertFalse(ReportSchedule.objects.filter(pk=sid).exists())
 

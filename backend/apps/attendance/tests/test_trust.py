@@ -65,7 +65,6 @@ class ChatRollCallTests(TrustBase):
                                            "PPGMS_REPORT_LANG": "en"})
         env.start()
         self.addCleanup(env.stop)
-        AttendanceRecord.objects.all().delete()
         self.away = self.person("PPG-HORIN-ESCORT-K1", "Away Soldier")
 
     def test_nothing_is_saved_until_yes(self):

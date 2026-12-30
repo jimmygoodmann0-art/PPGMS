@@ -44,8 +44,8 @@ class Base(BaseApiTest):
 class ExistingCapabilityTests(Base):
     def test_the_template_levels_and_standards_are_already_data(self):
         rows = {t.code: t for t in UnitType.objects.all()}
-        self.assertEqual([c for c, _ in sorted(((c, t.tier) for c, t in rows.items()), key=lambda x: x[1])],
-                         ["TALISKA_GUUD", "QAYB", "GAAS", "GUUTO", "URUR", "HORIN", "KOOX", "UNUG"])
+        template = ["TALISKA_GUUD", "QAYB", "GAAS", "GUUTO", "URUR", "HORIN", "KOOX", "UNUG"]
+        self.assertEqual(sorted(template, key=lambda c: rows[c].tier), template)  # the seed adds the Guard's own types beside these
         self.assertEqual((rows["GAAS"].parent_type.code, rows["GAAS"].standard_per_parent, rows["GAAS"].reference_min), ("QAYB", 2, 3500))
 
 

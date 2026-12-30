@@ -7,5 +7,6 @@ from apps.core.testing import BaseApiTest
 class SampleCoverageTests(BaseApiTest):
     def test_every_role_has_a_sample_account(self):
         with_user = {spec[1] for spec in SAMPLE_USERS.values()}
-        missing = set(Role.objects.values_list("code", flat=True)) - with_user
+        # The Horin leader has none on purpose: that role records attendance for a real Horin, so its accounts are made by hand.
+        missing = set(Role.objects.values_list("code", flat=True)) - with_user - {"horin_leader"}
         self.assertEqual(missing, set())

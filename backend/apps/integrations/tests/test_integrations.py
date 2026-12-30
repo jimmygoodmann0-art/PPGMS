@@ -12,6 +12,7 @@ from apps.audit.models import AuditEvent
 from apps.core.testing import BaseApiTest
 from apps.integrations.authentication import IntegrationRateThrottle
 from apps.integrations.models import IntegrationCall, IntegrationClient
+from apps.integrations.serializers import SECTION_PERMISSION
 from apps.organization.models import OrganizationalUnit as OU
 from apps.personnel import services as pers
 from apps.ranks.models import Rank
@@ -27,6 +28,9 @@ class IntegrationBase(BaseApiTest):
         # These tests exercise the feature itself, so the test database lets hq_admin manage clients. The permission check for
         # roles that must not manage them is covered by test_only_permitted_users_can_list and test_nobody_can_grant_access_they_do_not_hold.
         Role.objects.get(code="hq_admin").permissions.add(*Permission.objects.filter(code__in=["integrations.view", "integrations.manage"]))
+        # hq_admin now holds the data permissions too. They are taken away here so the "you cannot grant what you do not hold" rule can be
+        # exercised: in these tests data access comes only from the second role a test assigns.
+        Role.objects.get(code="hq_admin").permissions.remove(*Permission.objects.filter(code__in=SECTION_PERMISSION.values()))
         Rank.objects.filter(branch__code="PPG", code="PPG-03").update(approval_status="approved", name_so="x")
         self.rank = Rank.objects.get(branch__code="PPG", code="PPG-03")
         self.bari = OU.objects.create(code="BARI-PPG-A", name_en="Bari A", level="unit", parent=self.unit("BARI-PPG"))
@@ -41,7 +45,7 @@ class IntegrationBase(BaseApiTest):
                                      status="active", effective_date=None)
 
     def admin(self, with_data_access=True):
-        """An HQ administrator. By design they hold no data permissions, so they are given the reporting role as well."""
+        """An HQ administrator. In these tests they hold no data permissions, so they are given the reporting role as well."""
         user = self.make_user("adm", "hq_admin")
         if with_data_access:
             RoleAssignment.objects.create(user=user, role=Role.objects.get(code="hq_reporting"), org_unit=self.unit("HQ"))

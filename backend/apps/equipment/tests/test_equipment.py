@@ -59,7 +59,7 @@ class CatalogueApiTests(CatalogueBase):
         self.assertEqual(self.officer.get(URL, {"q": "hilux"}).data["count"], 1)
         self.assertEqual(self.officer.get(URL, {"classification": "military_cargo_truck"}).data["count"], 1)
 
-    def test_only_hq_edits_and_only_a_second_super_admin_verifies(self):
+    def test_only_hq_edits_and_only_a_super_admin_verifies(self):
         self.assertIn(self.officer.post(URL, {"kind": "mounted_weapon", "name": "X", "weapon_category": "heavy_machine_gun"}, format="json").status_code, (403, 404))
         r = self.new_weapon(name="Reference gun", manufacturer="Maker")
         self.assertEqual(r.status_code, 201, r.data)
@@ -70,7 +70,9 @@ class CatalogueApiTests(CatalogueBase):
         r1 = self.new_weapon(self.sa1, name="Super entry")
         j = EquipmentItem.objects.get(pk=r1.data["id"])
         own = self.sa1.post(f"{URL}{j.pk}/verify/", {"result": "verified", "version": j.version}, format="json")
-        self.assertEqual(own.status_code, 400)  # own entry
+        self.assertEqual(own.status_code, 200, own.data)  # the super administrator may verify their own entry, and it is audited
+        self.assertTrue(AuditEvent.objects.filter(action="self_approval.used", metadata__check="equipment_entry").exists())
+        j.refresh_from_db()
         ok = self.sa2.post(f"{URL}{j.pk}/verify/", {"result": "verified", "version": j.version}, format="json")
         self.assertEqual(ok.status_code, 200, ok.data)
         self.assertEqual(ok.data["verification"], "verified")

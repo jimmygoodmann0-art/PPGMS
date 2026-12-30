@@ -19,7 +19,7 @@ class PdfContentTests(ReportBase):
         pdf = daily_pdf.build("afternoon", DAY)
         self.assertTrue(pdf.startswith(b"%PDF"))
         for needle in (b"Daily attendance report", b"Soldier Number1", b"Soldier Number2", b"Soldier Number5",
-                       b"FINED $5", b"Excused", b"Attendance not recorded", b"Soldier Number6"):
+                       b"FINED", b"$5.00", b"Excused", b"Attendance not recorded", b"Soldier Number6"):
             self.assertIn(needle, pdf)
         self.assertNotIn(b"Soldier Number4", pdf.split(b"Absent (")[1].split(b"On leave")[0])  # present soldier is not listed as absent
 
