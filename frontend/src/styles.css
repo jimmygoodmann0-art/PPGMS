@@ -1086,3 +1086,11 @@ button.mark.warn[aria-pressed="true"] { --btn-bg: #855800; --btn-bd: #855800; --
 .bb-badge { background: var(--red); color: #fff; }
 @media print { .topnav { display: none; } .dash-band { background: none; color: #000; box-shadow: none; } }
 .tn-group { position: relative; }
+
+/* figures line up on one row: the large gold number already says what the small ring and icons did */
+.dash .dash-band .kpi :is(.ico, .ring) { display: none; }
+.dash .dash-band .kpi { justify-content: flex-start; }
+@media (max-width: 1399px) { .topnav .tn { padding: 0 .62rem !important; font-size: .9rem !important; } }
+@media (max-width: 767px) { .dash-band .hero img { display: none; } .dash .dash-band .dash-top { margin-bottom: .8rem; } }
+@media (max-width: 640px) { .lp .lp-lang span { display: none; } }
+@media (max-width: 479px) { button.mark { font-size: .875rem; white-space: nowrap; } }
