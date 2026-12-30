@@ -18,6 +18,7 @@ const writeShared = (v: number) => { try { localStorage.setItem(ACTIVITY_KEY, St
  * The server signs a session out after SESSION_IDLE_SECONDS without any request. Typing a long form sends none, so without this the
  * screen could be signed out under someone who is busy. Real activity (keys, taps, mouse) therefore pings the server at most once a
  * minute. When nothing has happened for the idle limit minus the warning time, a dialog counts down and offers "Stay signed in".
+ * (Requests a page sends by itself count too, exactly as they do on the server.)
  * The 12-hour cap on a sign-in cannot be extended, so for that one a banner just says how long is left.
  */
 export function IdleGuard() {
@@ -37,7 +38,7 @@ export function IdleGuard() {
     if (ended.current) return;
     ended.current = true;
     if (idle) { try { sessionStorage.setItem(IDLE_NOTICE_KEY, "1"); } catch { /* ignore */ } }
-    void logout();
+    logout().catch(() => undefined); // the session may already be gone on the server
   }, [logout]);
 
   const stay = useCallback(() => {
@@ -65,7 +66,8 @@ export function IdleGuard() {
     events.forEach((e) => window.addEventListener(e, onActivity, { passive: true }));
     const tick = () => {
       const now = Date.now();
-      const last = Math.max(lastActivity.current, readShared());
+      // Any answer from the server renews its timer, touched or not: a phone sharing a vehicle's position must stay signed in.
+      const last = Math.max(lastActivity.current, readShared(), getLastApiAt());
       // one minute of margin: the server may have heard about the latest activity up to a minute late
       const left = Math.ceil((last + session.idle_seconds * 1000 - 60_000 - now) / 1000);
       if (left <= 0) { endSession(true); return; }
@@ -106,8 +108,9 @@ export function IdleGuard() {
         </div>
       </dialog>
       {absLeft !== null && !showIdle && (
-        <div className="idle-banner" role="status" aria-live="polite">
-          {t("idle.absolute", { time: clock(absLeft) })}
+        <div className="idle-banner">
+          <span aria-hidden="true">{t("idle.absolute", { time: clock(absLeft) })}</span>
+          <span className="sr-only" role="status">{t("idle.absolute", { time: clock(Math.ceil(absLeft / 60) * 60) })}</span>
         </div>
       )}
     </>

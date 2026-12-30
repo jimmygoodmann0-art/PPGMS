@@ -9,6 +9,7 @@ import { Breadcrumbs, CrumbProvider } from "./Breadcrumbs";
 import { MfaPrompt } from "./MfaPrompt";
 import { PasswordPrompt } from "./PasswordPrompt";
 import { GlobalSearch, openSearch } from "./GlobalSearch";
+import { IdleGuard } from "./IdleGuard";
 import { StepUpDialog } from "./StepUpDialog";
 import { Icon, type IconName } from "./Icon";
 import { useMedia } from "./useMedia";
@@ -349,6 +350,7 @@ export function Layout() {
       <footer className="muted small" style={{ textAlign: "center", padding: "1rem" }}>{t("app.name")} · {t("app.footer")}</footer>
       {isPhone && <BottomBar items={quick} isHere={isHere} />}
       <StepUpDialog />
+      <IdleGuard />
     </div>
   );
 }

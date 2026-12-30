@@ -2781,6 +2781,7 @@ export const en = {
   "idle.title": "Still there?",
   "idle.body": "You will be signed out in {time} because there has been no activity. Anything unsaved will be lost.",
   "idle.stay": "Stay signed in",
+  "idle.signedOut": "You were signed out because there was no activity. Sign in to carry on.",
   "idle.absolute": "This sign-in ends in {time}. Save your work, then sign in again to carry on.",
   "backup.heading": "Backup codes",
   "backup.title": "Your backup codes",
